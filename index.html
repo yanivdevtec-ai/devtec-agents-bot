@@ -230,11 +230,14 @@ document.getElementById('send').onclick = function(){ send(inp.value); };
     if (!authed) { inp.focus(); return; }
     if (rec) { rec.stop(); return; }
     rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1;
-    var said = '';
+    var said = '', sent = false, quiet = null;
+    // send once: as soon as the phone marks the phrase final, or after 1.2 s of silence (Android doesn't always close the mic)
+    function fire(){ if (sent) return; clearTimeout(quiet); var t = said.trim(); if (!t) return; sent = true; try { rec && rec.stop(); } catch(e){} send(t); }
     mic.classList.add('rec'); inp.placeholder = '🎤 מקשיב… אמרו שם מוצר';
-    rec.onresult = function(e){ said = ''; for (var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; inp.value = said; };
+    rec.onresult = function(e){ said = ''; var fin = false; for (var i = 0; i < e.results.length; i++) { said += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; } inp.value = said;
+      clearTimeout(quiet); if (fin) fire(); else quiet = setTimeout(fire, 1200); };
     rec.onerror = function(e){ if (e.error === 'not-allowed' || e.error === 'service-not-allowed') add('bot', esc('🎤 צריך לאשר גישה למיקרופון כדי לחפש בקול.')); };
-    rec.onend = function(){ rec = null; mic.classList.remove('rec'); showBar(); if (said.trim()) send(said); };
+    rec.onend = function(){ rec = null; mic.classList.remove('rec'); showBar(); fire(); };
     try { rec.start(); } catch(e){ rec = null; mic.classList.remove('rec'); showBar(); }
   };
 })();
