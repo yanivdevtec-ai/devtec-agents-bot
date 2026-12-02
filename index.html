@@ -46,6 +46,8 @@ footer{display:flex;gap:8px;padding:8px;background:#000}
 #in{flex:1;background:#161616;color:#fff;border:1px solid #40af49;border-radius:20px;padding:12px 16px;font-size:18px;font-family:inherit;outline:none}
 #in::placeholder{color:#8a8a8a}
 #send{background:#40af49;color:#fff;border:none;border-radius:20px;padding:0 18px;font-size:18px;font-family:inherit;cursor:pointer}
+#mic{display:none;background:#161616;color:#fff;border:1px solid #40af49;border-radius:20px;padding:0 14px;font-size:20px;cursor:pointer}
+#mic.rec{background:#e53935;border-color:#e53935}
 .typing{opacity:.7;font-style:italic}
 .lock{display:block;margin-top:12px;padding:12px;border:2px solid #40af49;border-radius:12px;background:#0f2a12;color:#fff;font-weight:800;font-size:21px;text-align:center}
 #in.need{border-width:3px;box-shadow:0 0 0 3px rgba(64,175,73,.35)}
@@ -108,7 +110,7 @@ header{position:relative}
 <button class="chip" data-v="#f3">📒 אישור ניהול ספרים</button>
 </div>
 </div>
-<footer><input id="in" placeholder="מה לשלוח לך?" autocomplete="off"><button id="send">שלח</button></footer>
+<footer><input id="in" placeholder="מה לשלוח לך?" autocomplete="off"><button id="mic" title="חיפוש קולי">🎤</button><button id="send">שלח</button></footer>
 </div>
 <script>
 (function(){
@@ -218,6 +220,24 @@ for (var i=0;i<cs.length;i++) cs[i].onclick = function(){ var v = this.getAttrib
 var fs = document.querySelectorAll('#forms .chip');
 for (var i=0;i<fs.length;i++) fs[i].onclick = function(){ send(this.getAttribute('data-v'), this.textContent); };
 document.getElementById('send').onclick = function(){ send(inp.value); };
+// ===== Voice search: press 🎤, say the product name (Hebrew), it is sent automatically =====
+(function(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById('mic');
+  if (!SR || !mic) return;
+  mic.style.display = 'block';
+  var rec = null;
+  mic.onclick = function(){
+    if (!authed) { inp.focus(); return; }
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.maxAlternatives = 1;
+    var said = '';
+    mic.classList.add('rec'); inp.placeholder = '🎤 מקשיב… אמרו שם מוצר';
+    rec.onresult = function(e){ said = ''; for (var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; inp.value = said; };
+    rec.onerror = function(e){ if (e.error === 'not-allowed' || e.error === 'service-not-allowed') add('bot', esc('🎤 צריך לאשר גישה למיקרופון כדי לחפש בקול.')); };
+    rec.onend = function(){ rec = null; mic.classList.remove('rec'); showBar(); if (said.trim()) send(said); };
+    try { rec.start(); } catch(e){ rec = null; mic.classList.remove('rec'); showBar(); }
+  };
+})();
 inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); send(inp.value); } });
 // ===== Category entry (same link): agents chat / warehouse & logistics / collection / management =====
 // Codes for warehouse & management are checked in n8n workflow "דבטק – אפליקציה: כניסה לפי קטגוריה" (webhook devtec-app-login)
