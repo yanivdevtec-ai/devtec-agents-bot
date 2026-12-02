@@ -62,6 +62,9 @@ header{position:relative}
 #codeIn{display:block;width:100%;margin:6px 0 12px;background:#161616;color:#fff;border:3px solid #40af49;border-radius:14px;padding:14px;font-size:24px;text-align:center;letter-spacing:6px;font-family:inherit;outline:none}
 .note{color:#bdbdbd;font-size:15px;text-align:center;margin:8px 0}
 .err{color:#ff8a80;font-weight:700;text-align:center;min-height:22px}
+.fb{display:flex;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
+.fb button{flex:1 1 0;min-width:110px;white-space:nowrap;border:1px solid #40af49;background:#161616;color:#fff;border-radius:18px;padding:10px 12px;font-size:16px;font-family:inherit;cursor:pointer}
+.fb button.wa{background:#40af49}
 .drafts{margin:0 0 16px;padding:14px;border:3px solid #e53935;border-radius:14px;background:#1a0d0d}
 .drafts h3{margin:0 0 10px;font-size:19px;color:#fff}
 .draft{padding:10px 0;border-top:1px solid #3a2222}
@@ -146,6 +149,43 @@ function tidy(s){
   s = s.replace(' כתבו "כן"', '');
   return s;
 }
+// ===== Save / share buttons under every file (the PDF itself is shared – no n8n address) =====
+var FILE_RE = /\/webhook\/devtec-file\?id=/;
+var BIG_RE = /drive\.usercontent\.google\.com\/download/;
+function fileName(r, fb){
+  var cd = r.headers.get('Content-Disposition') || '';
+  var m = cd.match(/filename\*=UTF-8''([^;]+)/i); if (m) { try { return decodeURIComponent(m[1]); } catch(e){} }
+  m = cd.match(/filename="([^"]+)"/i); return m ? m[1] : fb;
+}
+function dl(href){ var a = document.createElement('a'); a.href = href; a.download = ''; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+function shareFile(href, title, btn){
+  var old = btn.textContent; btn.textContent = '⏳ מכין…'; btn.disabled = true;
+  fetch(href).then(function(r){ if (!r.ok) throw 0; return r.blob().then(function(b){ return new File([b], fileName(r, title + '.pdf'), { type: b.type || 'application/pdf' }); }); })
+    .then(function(f){
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title });
+      dl(href + '&dl=1'); alertMsg('הטלפון לא תומך בשיתוף ישיר – הקובץ ירד לטלפון, אפשר לשלוח אותו מתיקיית ההורדות.');
+    })
+    .catch(function(e){ if (e && e.name === 'AbortError') return; alertMsg('⚠️ לא הצלחתי להכין את הקובץ לשיתוף. נסו שוב.'); })
+    .then(function(){ btn.textContent = old; btn.disabled = false; });
+}
+function alertMsg(t){ add('bot', esc(t)); }
+function fileButtons(box){
+  var as = box.querySelectorAll('a[href]');
+  for (var i = 0; i < as.length; i++) (function(a){
+    var href = a.getAttribute('href'), own = FILE_RE.test(href), big = BIG_RE.test(href);
+    if (!own && !big) return;
+    var title = (a.textContent || 'קובץ').trim();
+    var w = document.createElement('div'); w.className = 'fb';
+    w.innerHTML = '<button type="button">⬇️ הורדה</button><button type="button" class="wa">📤 ווטסאפ</button>';
+    w.children[0].onclick = function(){ dl(own ? href + '&dl=1' : href); };
+    w.children[1].onclick = function(){
+      if (own) return shareFile(href, title, this);
+      // big documents: share the Google download link (no n8n address)
+      if (navigator.share) navigator.share({ title: title, text: title + '\n' + href }).catch(function(){}); else dl(href);
+    };
+    a.parentNode.insertBefore(w, a.nextSibling);
+  })(as[i]);
+}
 var busy = false;
 function send(text, label){
   text = String(text || '').trim(); if (!text || busy) return;
@@ -167,6 +207,7 @@ function send(text, label){
         w.children[1].onclick = function(){ w.remove(); send('לא תודה'); };
         t.appendChild(w);
       }
+      fileButtons(t);
       msgs.scrollTop = msgs.scrollHeight;
     })
     .catch(function(){ t.className = 'm bot'; t.innerHTML = '⚠️ אין חיבור כרגע. נסו שוב בעוד רגע.'; })
