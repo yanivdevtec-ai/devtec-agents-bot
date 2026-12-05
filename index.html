@@ -496,7 +496,7 @@ function buildPL(j){
   var out = [], byName = {};
   (j && j.prods || []).forEach(function(p){ var it = { sku: '', name: p.p, sub: p.d || '', f: p.f || '', key: p.p + ' ' + (p.a || '') }; byName[nz(p.p)] = it; out.push(it); });
   var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
-  skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); });
+  skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); it.w = it.nn.split(' '); it.wa = it.n.split(' '); });
   return skus.concat(out);
 }
 function searchPL(q){
@@ -504,9 +504,11 @@ function searchPL(q){
   var res = [];
   for (var i = 0; i < PL.length; i++) {
     var it = PL[i], sc = 0, miss = 0;
-    for (var k = 0; k < toks.length; k++) { var t = toks[k], pt = ph(t);
-      if (it.nn.indexOf(t) >= 0) sc += 5; else if (it.n.indexOf(t) >= 0) sc += 3; else if (pt.length >= 2 && it.p.indexOf(pt) >= 0) sc += 2; else miss++; }
-    if (miss === 0 || (toks.length >= 3 && miss === 1 && sc >= 6)) { if (it.nn.indexOf(toks[0]) === 0) sc += 3; if (it.sku) sc += 1; res.push([sc, it]); }
+    // whole word in the product name counts most ("לסטופלקס st" → LASTOFLEX ST first); short tokens must start a word
+    for (var k = 0; k < toks.length; k++) { var t = toks[k], pt = ph(t), pre = function(w){ return w.indexOf(t) === 0; };
+      if (it.w.indexOf(t) >= 0) sc += 8; else if (it.w.some(pre)) sc += 5; else if (t.length >= 3 && it.nn.indexOf(t) >= 0) sc += 4;
+      else if (it.wa.some(pre)) sc += 3; else if (t.length >= 3 && it.n.indexOf(t) >= 0) sc += 2; else if (pt.length >= 3 && it.p.indexOf(pt) >= 0) sc += 2; else miss++; }
+    if (miss === 0 || (toks.length >= 3 && miss === 1 && sc >= 6)) { if (it.nn.indexOf(toks[0]) === 0) sc += 3; if (it.sku) sc += 1; sc -= it.nn.length / 200; res.push([sc, it]); }
   }
   res.sort(function(a, b){ return b[0] - a[0]; });
   return res.slice(0, 8).map(function(r){ return r[1]; });
@@ -738,9 +740,9 @@ function openCollect(){
 var sugg = $('sugg'); window.__sg = 1;
 function hideSugg(){ sugg.style.display = 'none'; sugg.innerHTML = ''; }
 function chatSugg(){
-  var q = inp.value; if (!isBeta() || !authed || q.trim().length < 2 || /^\d{1,4}$/.test(q.trim())) return hideSugg();
+  var q = inp.value; if (!isBeta() || !authed || q.trim().length < 2 || /^\d{1,2}$/.test(q.trim())) return hideSugg();
   if (!PL) return loadProducts(function(){ chatSugg(); });
-  var seen = {}, r = searchPL(q).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+  var seen = {}, r = searchPL(q).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
   if (!r.length) return hideSugg();
   sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
   sugg.style.display = 'block';
