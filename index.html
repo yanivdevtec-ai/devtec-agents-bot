@@ -72,6 +72,7 @@ header{position:relative}
 .draft{padding:10px 0;border-top:1px solid #3a2222}
 .draft b{display:block;font-size:18px;color:#fff}
 .draft span{display:block;font-size:14px;color:#bdbdbd;margin:2px 0 8px}
+.ddel{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #e53935;background:#1a0d0d;color:#ff8a80;font-size:15px;font-family:inherit;cursor:pointer}
 .draft a{display:block;padding:12px;border-radius:12px;background:#40af49;color:#fff;font-size:17px;font-weight:700;text-align:center;text-decoration:none}
 /* ===== new: bell, overlay screens, autocomplete, mic ===== */
 #bell{display:none;position:absolute;right:8px;bottom:6px;background:#161616;color:#fff;border:1px solid #40af49;border-radius:14px;padding:4px 10px;font-size:17px;cursor:pointer}
@@ -322,6 +323,7 @@ var RETURNS_FORM = 'https://yanivsofir.app.n8n.cloud/form/devtech-returns-form';
 var DRAFTS = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-drafts';
 var RETURNS_APP = 'https://yanivsofir.app.n8n.cloud/form/devtech-returns-app'; // opens with the login ticket – no second code
 var COLLECT = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-collect';
+var DRAFT_DEL = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-draft-del'; // workflow "דבטק – אפליקציה: מחיקת טיוטת החזרה"
 var $ = function(id){ return document.getElementById(id); };
 var footer = document.querySelector('footer');
 var greeted = false;
@@ -401,10 +403,15 @@ function loadDrafts(tk){
         var d = list[i] || {};
         var info = [d.company, fmtTime(d.started)].filter(function(x){ return x; }).map(esc).join(' · ');
         h += '<div class="draft"><b>' + esc(d.customer || 'לקוח') + '</b>' + (info ? '<span>' + info + '</span>' : '');
-        if (d.url && /^https?:\/\//i.test(d.url)) h += '<a href="' + esc(d.url) + '">להמשך הטופס</a>';
+        if (d.url && /^https?:\/\//i.test(d.url)) h += '<a href="' + esc(d.url) + '">להמשך הטופס</a><button type="button" class="ddel" data-u="' + esc(d.url) + '">🗑 מחיקת הטופס (לא חוזרים אליו)</button>';
         h += '</div>';
       }
       box.innerHTML = h + '</div>';
+      var ds = box.querySelectorAll('.ddel');
+      for (var k = 0; k < ds.length; k++) ds[k].onclick = function(){ var b = this; if (!confirm('למחוק את הטופס שלא נשלח? אי אפשר יהיה לחזור אליו.')) return; b.disabled = true; b.textContent = '⏳ מוחק…';
+        fetch(DRAFT_DEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket: tk, url: b.getAttribute('data-u') }) }).then(function(r){ return r.json(); })
+          .then(function(j){ if (j && j.ok) loadDrafts(tk); else { alert((j && j.msg) || 'לא נמחק'); b.disabled = false; b.textContent = '🗑 מחיקת הטופס'; } })
+          .catch(function(){ alert('⚠️ אין חיבור כרגע'); b.disabled = false; }); };
     })
     .catch(function(){});
 }
@@ -620,6 +627,8 @@ function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="ac
 function wireFiles(root){ fileButtons(root); }
 // ---------- messages (stay until "קראתי" or until handled) ----------
 function readSet(){ try { return JSON.parse(get('dv_read') || '[]'); } catch(e){ return []; } }
+function hideSet(){ try { return JSON.parse(get('dv_hide') || '[]'); } catch(e){ return []; } }
+function hideMsg(id){ markRead(id); var a = hideSet(); if (a.indexOf(id) < 0) { a.push(id); if (a.length > 400) a = a.slice(-400); set('dv_hide', JSON.stringify(a)); } }
 function markRead(id){ var a = readSet(); if (a.indexOf(id) < 0) { a.push(id); if (a.length > 400) a = a.slice(-400); set('dv_read', JSON.stringify(a)); } }
 function unreadCount(){ if (!meInfo || !meInfo.unread) return 0; var rd = readSet(); return meInfo.unread.filter(function(id){ return rd.indexOf(id) < 0; }).length; }
 X.msgs = function(){
@@ -627,14 +636,16 @@ X.msgs = function(){
   pushBox();
   api('inbox').then(function(j){
     var l = $('mL'); if (!l) return; if (!j.ok) { l.innerHTML = '<p class="err">' + esc(j.msg || 'שגיאה') + '</p>'; return; }
+    var hid = hideSet(); j.msgs = j.msgs.filter(function(m){ return hid.indexOf(m.id) < 0; });
     var rd = readSet(), list = j.msgs.filter(function(m){ return rd.indexOf(m.id) < 0; }), old = j.msgs.filter(function(m){ return rd.indexOf(m.id) >= 0; });
     function card(m, unread){ var canOut = m.kind === 'stock' && (curGroup() === 'warehouse' || curGroup() === 'manage');
       return '<div class="card' + (unread ? ' unread' : '') + '" data-id="' + esc(m.id) + '"><h4>' + esc(m.title) + '</h4><span class="meta">' + esc(m.when) + '</span><p>' + (m.kind === 'advisor' ? md(m.body) : esc(m.body)) + '</p>' + filesHtml(m.files) +
-        '<div class="act">' + (unread ? '<button type="button" class="rd">✔ קראתי</button>' : '') + (canOut ? '<button type="button" class="out" data-ref="' + esc(m.ref) + '">✅ יצא (הטיפול הסתיים)</button>' : '') + (m.kind === 'promo' ? '<button type="button" class="pr">🔥 לצפייה במבצע</button>' : '') + '</div></div>'; }
+        '<div class="act">' + (unread ? '<button type="button" class="rd">✔ קראתי</button>' : '') + (canOut ? '<button type="button" class="out" data-ref="' + esc(m.ref) + '">✅ יצא (הטיפול הסתיים)</button>' : '') + (m.kind === 'promo' ? '<button type="button" class="pr">🔥 לצפייה במבצע</button>' : '') + (!unread && m.kind !== 'stock' ? '<button type="button" class="hd">🗑 מחיקה מהרשימה</button>' : '') + '</div></div>'; }
     l.innerHTML = (list.length ? list.map(function(m){ return card(m, true); }).join('') : '<div class="okmsg">אין הודעות חדשות 👍</div>') + (old.length ? '<h3 style="margin-top:20px;color:#9a9a9a">הודעות שקראתי (עד שהטיפול יסתיים)</h3>' + old.map(function(m){ return card(m, false); }).join('') : '');
     wireFiles(l);
     l.onclick = function(e){ var t = e.target, c = t.closest && t.closest('.card'); if (!c) return; var id = c.getAttribute('data-id');
       if (t.classList.contains('rd')) { markRead(id); c.classList.remove('unread'); t.parentNode.removeChild(t); refreshBell(); }
+      if (t.classList.contains('hd')) { hideMsg(id); c.parentNode.removeChild(c); }
       if (t.classList.contains('out')) { if (!confirm('לסמן שהסחורה יצאה?')) return; t.disabled = true; api('stock_out', { id: t.getAttribute('data-ref') }).then(function(j){ if (j.ok) c.parentNode.removeChild(c); else { alert(j.msg || 'שגיאה'); t.disabled = false; } }); }
       if (t.classList.contains('pr')) { closeOv(); X.promoView(); } };
     if (meInfo) meInfo.unread = j.msgs.map(function(m){ return m.id; }); refreshBell();
