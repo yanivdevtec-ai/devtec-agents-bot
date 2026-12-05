@@ -364,12 +364,10 @@ function openPanel(c){
   var h = '<h2>שלום' + (name && name !== 'ניהול' ? ' ' + esc(name) : '') + ' 👋</h2>';
   var tk = get('dv_ticket') || '';
   h += '<div id="drafts"></div>';
-  h += btnLink(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM, '📦 טופס החזרת סחורה', tk ? 'בחירת חברה ופרטי ההחזרה – בלי קוד נוסף' : 'בחירת חברה, קוד אישי ופרטי ההחזרה', true);
-  h += '<button class="big nx" data-x="returns" style="border-color:#40af49;background:#0f2a12">📦 טופס החזרה – גרסה חדשה (בבדיקה)<small>מסך באפליקציה עם השלמת מוצרים, מיקרופון וצילום</small></button>';
+  h += '<button class="big go" data-x="returns">📦 טופס החזרת סחורה<small>חברה, לקוח, מוצרים (עם השלמה), אצווה וצילום</small></button>';
   h += '<button class="big nx" data-x="expiry">⏳ קרוב/פג תוקף<small>קרוב לפג, פג תוקף או סחורה לא זזה – מודיע לסוכנים</small></button>';
   h += '<button class="big nx" data-x="stockerr">📋 טעות במלאי<small>מק״ט וכמות בפועל – נשלח להילה ולנועה</small></button>';
   h += '<button class="big nx" data-x="stock">📦 מלאי תקוע<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
-  h += '<button class="big nx" data-x="skufind">🔎 איתור מק״ט לטופס ההחזרה<small>מוצאים מק״ט / תיאור ומעתיקים לטופס</small></button>';
   if (c === 'manage') {
     h += '<button class="big nx" data-x="broadcast" style="border-color:#ffd54f">📢 הודעה חשובה<small>לכל המשתמשים או לסוכנים בלבד – באפליקציה + התראה</small></button>';
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 עדכון מבצע השבוע<small>מוצר, טקסט ותאריך סיום – הסוכנים מקבלים חלון קופץ</small></button>';
@@ -378,7 +376,7 @@ function openPanel(c){
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
   }
   h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
-  h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים · <a style="color:#9a9a9a" href="' + esc(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM) + '">הטופס הקודם (גיבוי)</a></p>';
   $('panel').innerHTML = h;
   var tc = $('toChat'); if (tc) tc.onclick = openChat;
   wireX($('panel'));
@@ -620,6 +618,17 @@ X.promo = function(){
 // ---------- returns form as an app screen (same process as the n8n form: emails, approvals, Drive log) ----------
 var RET_API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-returns-submit'; // workflow "דבטק – החזרות: טופס מסך באפליקציה"
 function retPost(body){ body.ticket = get('dv_ticket') || ''; return fetch(RET_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+// two buttons per photo field: open the camera directly, or pick from the gallery
+function photoPick(id, multi){ return '<div class="btns"><button type="button" id="' + id + 'c">📷 צילום עכשיו</button><button type="button" id="' + id + 'g">🖼️ מהגלריה</button></div>' +
+  '<input id="' + id + 'ci" type="file" accept="image/*" capture="environment" style="display:none"><input id="' + id + 'gi" type="file" accept="image/*"' + (multi ? ' multiple' : '') + ' style="display:none"><div class="pick" id="' + id + 's" style="display:none"></div>'; }
+function photoWire(id, max){
+  var list = [];
+  function show(){ var s = $(id + 's'); if (!s) return; s.style.display = list.length ? 'block' : 'none'; s.innerHTML = list.length ? '✔ ' + list.length + (list.length === 1 ? ' תמונה' : ' תמונות') + ' נבחרו <button type="button" class="x" style="padding:2px 10px;margin-right:8px">הסרה</button>' : ''; var b = s.querySelector('button'); if (b) b.onclick = function(){ list = []; show(); }; }
+  function add(inp){ Array.prototype.forEach.call(inp.files || [], function(f){ if (list.length < max) list.push(f); else if (max === 1) list = [f]; }); inp.value = ''; show(); }
+  $(id + 'c').onclick = function(){ $(id + 'ci').click(); }; $(id + 'g').onclick = function(){ $(id + 'gi').click(); };
+  $(id + 'ci').onchange = function(){ add(this); }; $(id + 'gi').onchange = function(){ add(this); };
+  return { files: function(){ return list.slice(); } };
+}
 function shrinkImg(file){ return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ var im = new Image(); im.onload = function(){ var m = 1400, w = im.width, h = im.height, k = Math.min(1, m / Math.max(w, h)); var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.onerror = function(){ res(''); }; im.src = fr.result; }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(file); }); }
 X.returns = function(){
   var REASONS = ['טעות ניפוק דבטק', 'טעות בהזמנת לקוח', 'בעיית איכות', 'פג תוקף', 'בקשת לקוח', 'אחר'], REQS = ['החלפת סחורה', 'זיכוי כספי', 'השלמת חוסר', 'אחר'], EXCH = ['כן – אחד תמורת אחד', 'חלקית', 'לא'];
@@ -637,10 +646,11 @@ X.returns = function(){
     '<label class="fl">דחיפות</label>' + btnGroup('rUr', [['רגיל','רגיל'],['דחוף','דחוף']], { 'דחוף': 'red' }) +
     '<h3 style="margin:18px 0 6px">מוצרים</h3>' + pb(1) + pb(2) + pb(3) + '<button type="button" class="x" id="rAdd" style="width:100%;margin-bottom:10px">➕ הוספת מוצר</button>' +
     field('מס׳ תעודת משלוח / חשבונית (לא חובה)', 'rDoc', { ph: '' }) + field('פירוט האירוע (לא חובה)', 'rDsc', { area: true, ph: '' }) +
-    '<label class="fl" id="rGl">📷 צילום הסחורה (לא חובה, עד 3)</label><div class="fr" data-nomic><input id="rG" type="file" accept="image/*" multiple></div>' +
-    '<label class="fl">צילום תעודת החזרה מהלקוח (לא חובה)</label><div class="fr" data-nomic><input id="rP" type="file" accept="image/*"></div>' +
+    '<label class="fl" id="rGl">📷 צילום הסחורה (לא חובה, עד 3)</label>' + photoPick('rG', true) +
+    '<label class="fl">צילום תעודת החזרה מהלקוח (לא חובה)</label>' + photoPick('rP', false) +
     '<button class="send2" type="button">שליחה</button><button class="x" type="button" id="rClear" style="width:100%;margin-top:10px">🗑 ניקוי הטופס</button>';
   var r = openOv('📦 טופס החזרת סחורה', html);
+  var gPick = photoWire('rG', 3), pPick = photoWire('rP', 1);
   var co = radio(r, 'rCo'), re = radio(r, 'rRe'), rq = radio(r, 'rRq'), ex = radio(r, 'rEx'), ur = radio(r, 'rUr');
   r.querySelector('#rCo button[data-v="דבטק"]').click(); r.querySelector('#rUr button[data-v="רגיל"]').click();
   var acs = [1, 2, 3].map(function(n){ var box = document.createElement('div'); box.appendChild($('rp' + n)); var w = acWidget(box); r.querySelector('#rAdd').parentNode.insertBefore(box, r.querySelector('#rAdd')); return w; });
@@ -662,12 +672,12 @@ X.returns = function(){
       if (!p.sku && !p.desc) { if (n === 1) return alert('מלאו את מוצר 1'); continue; }
       if (!q) return alert('כתבו כמות למוצר ' + n); if (n === 1 && (!b || !t)) return alert('מספר אצווה ותאריך אצווה של מוצר 1 – חובה');
       prods.push({ sku: [p.sku, p.desc].filter(function(x){ return x; }).join(' – '), qty: q, batch: b, bdate: t }); }
-    var gf = Array.prototype.slice.call($('rG').files || [], 0, 3), pf = ($('rP').files || [])[0];
+    var gf = gPick.files().slice(0, 3), pf = pPick.files()[0];
     if (re() === 'בעיית איכות' && !gf.length) return alert('בבעיית איכות חובה לצרף צילום של הסחורה');
     btn.disabled = true; btn.textContent = '⏳ מכין תמונות…';
     Promise.all(gf.map(shrinkImg).concat([pf ? shrinkImg(pf) : Promise.resolve('')])).then(function(imgs){
       var photo = imgs.pop(); btn.textContent = '⏳ שולח…';
-      return retPost({ mode: 'submit', test: !!(meInfo && meInfo.test), confirm_dup: dupOk, company: co(), customer: cust,
+      return retPost({ mode: 'submit', test: false, confirm_dup: dupOk, company: co(), customer: cust,
         details: { agent: ag, reason: re(), reason_detail: $('rRd').value.trim(), customer_request: rq(), exchanged: ex(), urgency: ur() || 'רגיל' },
         products: prods, doc_number: $('rDoc').value.trim(), description: $('rDsc').value.trim(), goods: imgs.filter(function(x){ return x; }), photo: photo });
     }).then(function(j){
