@@ -709,12 +709,22 @@ X.broadcast = function(){
     return api('broadcast', { to: t(), title: head, text: $('bX').value.trim() }); });
 };
 // ---------- management: hidden product advisor ----------
+var ADV = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-advisor';
+function advPost(b){ b.auth = authObj(); return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+function advCard(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(a.answer || '') + '</p>' + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
-  var r = openOv('🧪 יועץ מוצר', '<p class="hint">נסיוני – גלוי רק בכניסת ניהול. התשובה נכתבת מתוך מפרטי דבטק והקטלוג ומגיעה להודעות + התראה (בדרך כלל תוך זמן קצר, לא מיידי).</p>' +
-    field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button"></button><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
+  var r = openOv('🧪 יועץ מוצר', '<p class="hint">נסיוני – גלוי רק בכניסת ניהול. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות.</p>' +
+    field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
   addMics(r);
-  submitBtn(r, 'שליחת השאלה', function(){ var q = $('aQ').value.trim(); if (q.length < 3) return alert('כתבו שאלה'); return api('adv_ask', { q: q }); });
-  api('adv_list').then(function(j){ var l = $('aL'); if (!l) return; var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(function(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4><span class="meta">' + esc(a.when) + ' · ' + (a.status === 'answered' ? '✅ נענתה' : '⏳ ממתינה לתשובה') + '</span>' + (a.answer ? '<p>' + md(a.answer) + '</p>' + filesHtml(a.files) : '') + '</div>'; }).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); });
+  var go = $('aGo');
+  go.onclick = function(){ var q = $('aQ').value.trim(); if (q.length < 3) return alert('כתבו שאלה'); if (go.disabled) return;
+    go.disabled = true; go.textContent = '⏳ היועץ חושב… (כ-10 שניות)'; $('aNow').innerHTML = '';
+    advPost({ q: q }).then(function(j){
+      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files }); wireFiles($('aNow')); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else { alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); if (j.relogin) closeOv(); }
+    }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ go.disabled = false; go.textContent = 'שליחת השאלה'; });
+  };
+  advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
 };
 function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
 function wireFiles(root){ fileButtons(root); }
