@@ -120,9 +120,13 @@ body:not(.beta) .nx{display:none!important}
 #sugg{display:none;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:40vh;overflow-y:auto}
 body:not(.beta) #sugg{display:none!important}
 #sugg button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #222;color:#fff;padding:9px 12px;font-size:16px;font-family:inherit;cursor:pointer}
-#sugg button small{display:block;color:#a8a8a8;font-size:13px;margin-top:1px}
+#sugg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sugg button small{display:none}
 #sugg .sh{padding:6px 12px;color:#9be3a0;font-size:13px}
 .acw .fr{scroll-margin-top:76px}
+.row{scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+/* while typing (keyboard open) the button rows step aside so the product suggestions have room */
+body.kbd #bar{display:none!important}
 .testbar{background:#5d4a00;color:#ffe082;text-align:center;font-size:13px;padding:4px}
 </style>
 </head>
@@ -732,7 +736,9 @@ function chatSugg(){
   msgs.scrollTop = msgs.scrollHeight;
 }
 inp.addEventListener('input', chatSugg);
-inp.addEventListener('focus', function(){ setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 400); });
+inp.addEventListener('focus', function(){ if (authed) document.body.classList.add('kbd'); chatSugg(); setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 400); });
+inp.addEventListener('blur', function(){ setTimeout(function(){ if (document.activeElement !== inp) { document.body.classList.remove('kbd'); hideSugg(); } }, 250); });
+sugg.addEventListener('mousedown', function(e){ e.preventDefault(); });   // tapping a suggestion keeps the keyboard / focus
 // ---------- start ----------
 function appStart(){
   refreshMe();
