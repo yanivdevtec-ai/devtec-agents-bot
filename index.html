@@ -169,7 +169,7 @@ body.kbd #bar{display:none!important}
 <div class="row nx" id="tools">
 <button class="chip" id="tPromo" style="display:none;border-color:#ff7043">🔥 מבצע</button>
 <button class="chip" id="tPrice">💲 בעיית מחיר</button>
-<button class="chip" id="tStock">📦 מלאי להוצאה</button>
+<button class="chip" id="tStock">📦 מלאי תקוע</button>
 <button class="chip" id="tMsgs">🔔 הודעות</button>
 </div>
 </div>
@@ -367,7 +367,7 @@ function openPanel(c){
   h += btnLink(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM, '📦 טופס החזרת סחורה', tk ? 'בחירת חברה ופרטי ההחזרה – בלי קוד נוסף' : 'בחירת חברה, קוד אישי ופרטי ההחזרה', true);
   h += '<button class="big nx" data-x="expiry">⏳ קרוב/פג תוקף<small>קרוב לפג, פג תוקף או סחורה לא זזה – מודיע לסוכנים</small></button>';
   h += '<button class="big nx" data-x="stockerr">📋 טעות במלאי<small>מק״ט וכמות בפועל – נשלח להילה ולנועה</small></button>';
-  h += '<button class="big nx" data-x="stock">📦 מלאי להוצאה<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
+  h += '<button class="big nx" data-x="stock">📦 מלאי תקוע<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
   h += '<button class="big nx" data-x="skufind">🔎 איתור מק״ט לטופס ההחזרה<small>מוצאים מק״ט / תיאור ומעתיקים לטופס</small></button>';
   if (c === 'manage') {
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 עדכון מבצע השבוע<small>מוצר, טקסט ותאריך סיום – הסוכנים מקבלים חלון קופץ</small></button>';
@@ -573,7 +573,7 @@ X.skufind = function(){
   r.querySelector('.send2').onclick = function(){ var p = ac.get(), t = [p.sku, p.desc].filter(function(x){ return x; }).join(' – '); if (!t) return; var done = function(){ alert('✅ הועתק: ' + t); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('העתיקו:', t); }); else prompt('העתיקו:', t); };
 };
 X.stock = function(){
-  var r = openOv('📦 מלאי להוצאה', '<p class="note">טוען…</p>');
+  var r = openOv('📦 מלאי תקוע', '<p class="note">טוען…</p>');
   api('stock_list').then(function(j){
     if (!j.ok) { r.innerHTML = '<p class="err">' + esc(j.msg || 'שגיאה') + '</p>'; return; }
     var canOut = curGroup() === 'warehouse' || curGroup() === 'manage';
@@ -685,7 +685,7 @@ function refreshBell(){
   var tm = $('tMsgs'); if (tm) tm.innerHTML = '🔔 הודעות' + (n ? '<span class="bd">' + n + '</span>' : '');
   var pb = document.querySelector('#panel [data-x=msgs]'); if (pb) { var old = pb.querySelector('.bd'); if (old) old.parentNode.removeChild(old); if (n) { var s = document.createElement('span'); s.className = 'bd'; s.textContent = n; pb.insertBefore(s, pb.firstChild.nextSibling); } }
   var tp = $('tPromo'); if (tp) tp.style.display = (meInfo && meInfo.promo) ? 'block' : 'none';
-  var ts = $('tStock'); if (ts) ts.innerHTML = '📦 מלאי להוצאה' + (meInfo && meInfo.open_stock ? '<span class="bd" style="background:#ef6c00">' + meInfo.open_stock + '</span>' : '');
+  var ts = $('tStock'); if (ts) ts.innerHTML = '📦 מלאי תקוע' + (meInfo && meInfo.open_stock ? '<span class="bd" style="background:#ef6c00">' + meInfo.open_stock + '</span>' : '');
   try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){}
 }
 $('bell').onclick = function(){ X.msgs(); };
