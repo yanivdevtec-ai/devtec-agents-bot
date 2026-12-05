@@ -618,7 +618,7 @@ X.promo = function(){
 };
 // ---------- management: important message ----------
 X.broadcast = function(){
-  var r = openOv('📢 הודעה חשובה', '<label class="fl">מי שולח?</label>' + btnGroup('bF', [['יניב','יניב'],['מור','מור'],['הילה','הילה'],['מיכל','מיכל'],['other','✍️ אחר']]) +
+  var r = openOv('📢 הודעה חשובה', '<label class="fl">מי שולח?</label>' + btnGroup('bF', [['יניב','יניב'],['מור','מור'],['הילה','הילה'],['מיכל','מיכל'],['נועה','נועה'],['עודד','עודד'],['other','✍️ אחר']]) +
     '<div id="bFo" style="display:none">' + field('שם השולח', 'bFn', { ph: 'שם' }) + '</div>' +
     '<label class="fl">למי?</label>' + btnGroup('bT', [['all','👥 כל המשתמשים'],['agents','🧑‍💼 סוכנים בלבד']]) +
     field('כותרת (לא חובה)', 'bH', { ph: 'למשל: שינוי בשעות המחסן' }) + field('ההודעה', 'bX', { area: true, ph: 'מה רוצים להודיע…' }) +
