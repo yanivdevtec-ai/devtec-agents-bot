@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- Devtec agents bot screen. The bot logic (catalog, access code, search) lives in n8n workflow "דבטק – בוט קבצים לסוכנים" -->
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" href="icon-192-v2.png">
@@ -117,6 +117,12 @@ header{position:relative}
 .ins ol{margin:6px 0;padding-right:22px;font-size:16px;line-height:1.7}
 /* new features stay hidden for everyone except management until test mode is switched off in n8n */
 body:not(.beta) .nx{display:none!important}
+#sugg{display:none;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:40vh;overflow-y:auto}
+body:not(.beta) #sugg{display:none!important}
+#sugg button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #222;color:#fff;padding:9px 12px;font-size:16px;font-family:inherit;cursor:pointer}
+#sugg button small{display:block;color:#a8a8a8;font-size:13px;margin-top:1px}
+#sugg .sh{padding:6px 12px;color:#9be3a0;font-size:13px}
+.acw .fr{scroll-margin-top:76px}
 .testbar{background:#5d4a00;color:#ffe082;text-align:center;font-size:13px;padding:4px}
 </style>
 </head>
@@ -140,6 +146,7 @@ body:not(.beta) .nx{display:none!important}
 </div>
 <div class="scr" id="panel"></div>
 <div id="msgs"></div>
+<div id="sugg" class="nx"></div>
 <div id="bar">
 <div class="row" id="types">
 <button class="chip" data-v="1">📄 מפרט טכני</button>
@@ -243,7 +250,7 @@ function fileButtons(box){
 var busy = false;
 function send(text, label){
   text = String(text || '').trim(); if (!text || busy) return;
-  busy = true; add('me', esc(label || text)); inp.value = '';
+  busy = true; add('me', esc(label || text)); inp.value = ''; hideSugg();
   var t = add('bot typing', 'מחפש…');
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: sid, chatInput: text, token: tok }) })
     .then(function(r){ return r.json(); })
@@ -315,6 +322,7 @@ function screen(which){
   footer.style.display = chat ? 'flex' : 'none';
   if (chat) showBar(); else bar.style.display = 'none';
   $('switch').style.display = (which === 'cats') ? 'none' : 'block';
+  if (!chat && window.__sg) hideSugg();
   curScreen = which; refreshBell();
 }
 function openChat(){
@@ -500,11 +508,14 @@ function acWidget(root, opt){
     if (!q.trim()) { list.style.display = 'none'; return; }
     var h = r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b>' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
     h += '<button type="button" class="free">✍️ לא מצאתי – אכתוב בעצמי</button>';
-    list.innerHTML = h; list.style.display = 'block';
+    list.innerHTML = h; list.style.display = 'block'; lift(from === 'sku' && skuI ? skuI : descI);
     var bs = list.querySelectorAll('button[data-i]');
     for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; if (skuI) skuI.value = it.sku || (from === 'sku' ? skuI.value : ''); descI.value = it.name; st.f = it.f; st.picked = true; list.style.display = 'none'; pick.style.display = 'block'; pick.textContent = '✔ נבחר: ' + (it.sku ? it.sku + ' – ' : '') + it.name + (it.f ? ' (יש מפרט)' : ''); if (opt.onPick) opt.onPick(it); };
     list.querySelector('.free').onclick = function(){ list.style.display = 'none'; st.picked = false; st.f = ''; pick.style.display = 'block'; pick.textContent = '✍️ כתיבה חופשית – ממלאים ' + (skuI ? 'מק״ט ו/או תיאור' : 'את שם המוצר') + ' בעצמכם'; (from === 'sku' ? descI : (skuI || descI)).focus(); };
   }
+  function lift(el){ setTimeout(function(){ try { el.closest('.fr').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch(e){} }, 350); }
+  if (skuI) skuI.addEventListener('focus', function(){ lift(skuI); });
+  descI.addEventListener('focus', function(){ lift(descI); });
   if (skuI) skuI.addEventListener('input', function(){ st.picked = false; st.f = ''; pick.style.display = 'none'; show(skuI.value, 'sku'); });
   descI.addEventListener('input', function(){ st.picked = false; st.f = ''; pick.style.display = 'none'; show(descI.value, 'desc'); });
   loadProducts();
@@ -707,6 +718,21 @@ function openCollect(){
   $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   wireX($('panel')); screen('panel'); curScreen = 'collect'; refreshBell(); refreshMe();
 }
+// ---------- product suggestions while typing in the agents bot ----------
+var sugg = $('sugg'); window.__sg = 1;
+function hideSugg(){ sugg.style.display = 'none'; sugg.innerHTML = ''; }
+function chatSugg(){
+  var q = inp.value; if (!isBeta() || !authed || q.trim().length < 2 || /^\d{1,4}$/.test(q.trim())) return hideSugg();
+  if (!PL) return loadProducts(function(){ chatSugg(); });
+  var seen = {}, r = searchPL(q).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+  if (!r.length) return hideSugg();
+  sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
+  sugg.style.display = 'block';
+  var bs = sugg.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; hideSugg(); send(it.name); };
+  msgs.scrollTop = msgs.scrollHeight;
+}
+inp.addEventListener('input', chatSugg);
+inp.addEventListener('focus', function(){ setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 400); });
 // ---------- start ----------
 function appStart(){
   refreshMe();
