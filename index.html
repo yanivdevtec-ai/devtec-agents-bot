@@ -365,6 +365,7 @@ function openPanel(c){
   var tk = get('dv_ticket') || '';
   h += '<div id="drafts"></div>';
   h += btnLink(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM, '📦 טופס החזרת סחורה', tk ? 'בחירת חברה ופרטי ההחזרה – בלי קוד נוסף' : 'בחירת חברה, קוד אישי ופרטי ההחזרה', true);
+  h += '<button class="big nx" data-x="returns" style="border-color:#40af49;background:#0f2a12">📦 טופס החזרה – גרסה חדשה (בבדיקה)<small>מסך באפליקציה עם השלמת מוצרים, מיקרופון וצילום</small></button>';
   h += '<button class="big nx" data-x="expiry">⏳ קרוב/פג תוקף<small>קרוב לפג, פג תוקף או סחורה לא זזה – מודיע לסוכנים</small></button>';
   h += '<button class="big nx" data-x="stockerr">📋 טעות במלאי<small>מק״ט וכמות בפועל – נשלח להילה ולנועה</small></button>';
   h += '<button class="big nx" data-x="stock">📦 מלאי תקוע<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
@@ -615,6 +616,71 @@ X.promo = function(){
   submitBtn(r, 'פרסום המבצע', function(){ var p = ac.get(); if (!p.desc) return alert('בחרו מוצר'); if (!$('prT').value.trim()) return alert('כתבו טקסט למבצע');
     var f = (spec.name === p.desc) ? spec.f : p.f;
     return api('promo_set', { product: p.desc, text: $('prT').value.trim(), until: $('prU').value, spec_id: f || '', spec_name: f ? p.desc : '', teaser: $('prM').checked }); });
+};
+// ---------- returns form as an app screen (same process as the n8n form: emails, approvals, Drive log) ----------
+var RET_API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-returns-submit'; // workflow "דבטק – החזרות: טופס מסך באפליקציה"
+function retPost(body){ body.ticket = get('dv_ticket') || ''; return fetch(RET_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+function shrinkImg(file){ return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ var im = new Image(); im.onload = function(){ var m = 1400, w = im.width, h = im.height, k = Math.min(1, m / Math.max(w, h)); var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.72)); }; im.onerror = function(){ res(''); }; im.src = fr.result; }; fr.onerror = function(){ res(''); }; fr.readAsDataURL(file); }); }
+X.returns = function(){
+  var REASONS = ['טעות ניפוק דבטק', 'טעות בהזמנת לקוח', 'בעיית איכות', 'פג תוקף', 'בקשת לקוח', 'אחר'], REQS = ['החלפת סחורה', 'זיכוי כספי', 'השלמת חוסר', 'אחר'], EXCH = ['כן – אחד תמורת אחד', 'חלקית', 'לא'];
+  function pb(n){ return '<div class="card" id="rp' + n + '"' + (n > 1 ? ' style="display:none"' : '') + '><h4>מוצר ' + n + (n > 1 ? ' (לא חובה)' : '') + '</h4>' +
+    '<div class="acw" data-n="' + n + '">' + field('מק״ט', 'rS' + n, { ph: 'מקלידים מק״ט…' }).replace('<input id="rS' + n + '"', '<input id="rS' + n + '" class="acsku" dir="ltr"') + field('מוצר / תיאור', 'rD' + n, { ph: 'שם מוצר בעברית או באנגלית…' }).replace('<input id="rD' + n + '"', '<input id="rD' + n + '" class="acdesc"') + '<div class="acl" style="display:none"></div><div class="pick" style="display:none"></div></div>' +
+    '<label class="fl">כמות</label><div class="fr" data-nomic><input id="rQ' + n + '" inputmode="decimal" placeholder="כמות"></div>' +
+    field('מס׳ אצווה' + (n === 1 ? ' (חובה)' : ''), 'rB' + n, { ph: 'למשל A5L85' }) + field('תאריך אצווה' + (n === 1 ? ' (חובה)' : ''), 'rT' + n, { type: 'date', nomic: true }) + '</div>'; }
+  var html = '<p class="hint">טופס החזרת סחורה מלקוח – מילוי ע״י המחסן. אחרי השליחה זה ממשיך כרגיל לסוכן, להילה ולהנהלת החשבונות.</p>' +
+    '<label class="fl">חברה</label>' + btnGroup('rCo', [['דבטק','דבטק'],['סופרים','סופרים'],['קמסול','קמסול']]) + field('שם הלקוח', 'rCu', { ph: 'שם הלקוח' }) +
+    '<label class="fl">סוכן</label><div class="fr" data-nomic><select id="rAg"><option value="">טוען…</option></select></div>' +
+    '<label class="fl">סיבת ההחזרה (אם ידוע – אפשר לדלג, הסוכן או הילה ישלימו)</label>' + btnGroup('rRe', REASONS.map(function(x){ return [x, x]; })) +
+    field('פירוט קצר (לא חובה)', 'rRd', { ph: '' }) +
+    '<label class="fl">מה הלקוח ביקש (לא חובה)</label>' + btnGroup('rRq', REQS.map(function(x){ return [x, x]; })) +
+    '<label class="fl">הוחלף במעמד ההחזרה?</label>' + btnGroup('rEx', EXCH.map(function(x){ return [x, x]; })) +
+    '<label class="fl">דחיפות</label>' + btnGroup('rUr', [['רגיל','רגיל'],['דחוף','דחוף']], { 'דחוף': 'red' }) +
+    '<h3 style="margin:18px 0 6px">מוצרים</h3>' + pb(1) + pb(2) + pb(3) + '<button type="button" class="x" id="rAdd" style="width:100%;margin-bottom:10px">➕ הוספת מוצר</button>' +
+    field('מס׳ תעודת משלוח / חשבונית (לא חובה)', 'rDoc', { ph: '' }) + field('פירוט האירוע (לא חובה)', 'rDsc', { area: true, ph: '' }) +
+    '<label class="fl" id="rGl">📷 צילום הסחורה (לא חובה, עד 3)</label><div class="fr" data-nomic><input id="rG" type="file" accept="image/*" multiple></div>' +
+    '<label class="fl">צילום תעודת החזרה מהלקוח (לא חובה)</label><div class="fr" data-nomic><input id="rP" type="file" accept="image/*"></div>' +
+    '<button class="send2" type="button">שליחה</button><button class="x" type="button" id="rClear" style="width:100%;margin-top:10px">🗑 ניקוי הטופס</button>';
+  var r = openOv('📦 טופס החזרת סחורה', html);
+  var co = radio(r, 'rCo'), re = radio(r, 'rRe'), rq = radio(r, 'rRq'), ex = radio(r, 'rEx'), ur = radio(r, 'rUr');
+  r.querySelector('#rCo button[data-v="דבטק"]').click(); r.querySelector('#rUr button[data-v="רגיל"]').click();
+  var acs = [1, 2, 3].map(function(n){ var box = document.createElement('div'); box.appendChild($('rp' + n)); var w = acWidget(box); r.querySelector('#rAdd').parentNode.insertBefore(box, r.querySelector('#rAdd')); return w; });
+  addMics(r);
+  var shown = 1; $('rAdd').onclick = function(){ if (shown < 3) { shown++; $('rp' + shown).style.display = 'block'; } if (shown >= 3) this.style.display = 'none'; };
+  r.querySelectorAll('#rRe button').forEach(function(b){ b.addEventListener('click', function(){ $('rGl').textContent = this.getAttribute('data-v') === 'בעיית איכות' ? '📷 צילום הסחורה – חובה בבעיית איכות (עד 3)' : '📷 צילום הסחורה (לא חובה, עד 3)'; }); });
+  retPost({ mode: 'init' }).then(function(j){ var s = $('rAg'); if (!s) return; if (!j.ok) { s.innerHTML = '<option value="">⚠️ ' + esc(j.msg || 'צריך להיכנס מחדש') + '</option>'; return; } s.innerHTML = '<option value="">בחרו סוכן…</option>' + j.agents.concat(['לא ידוע']).map(function(a){ return '<option>' + esc(a) + '</option>'; }).join(''); }).catch(function(){});
+  // draft on this phone (text fields only) – nothing is lost if the screen closes
+  var DK = 'dv_ret_draft', ids = ['rCu', 'rRd', 'rDoc', 'rDsc'].concat([1, 2, 3].reduce(function(a, n){ return a.concat(['rS' + n, 'rD' + n, 'rQ' + n, 'rB' + n, 'rT' + n]); }, []));
+  try { var dr = JSON.parse(get(DK) || 'null'); if (dr) { ids.forEach(function(id){ if (dr[id] && $(id)) $(id).value = dr[id]; }); [2, 3].forEach(function(n){ if (dr['rD' + n] || dr['rS' + n]) { $('rp' + n).style.display = 'block'; shown = Math.max(shown, n); } }); ['rCo','rRe','rRq','rEx','rUr'].forEach(function(g){ if (dr[g]) { var b = r.querySelector('#' + g + ' button[data-v="' + dr[g] + '"]'); if (b) b.click(); } }); if (dr.rAg) setTimeout(function(){ if ($('rAg')) $('rAg').value = dr.rAg; }, 1500); } } catch(e){}
+  function saveDraft(){ var d = {}; ids.forEach(function(id){ if ($(id) && $(id).value) d[id] = $(id).value; }); d.rCo = co(); d.rRe = re(); d.rRq = rq(); d.rEx = ex(); d.rUr = ur(); if ($('rAg')) d.rAg = $('rAg').value; set(DK, JSON.stringify(d)); }
+  r.addEventListener('input', saveDraft); r.addEventListener('click', function(){ setTimeout(saveDraft, 50); });
+  $('rClear').onclick = function(){ if (!confirm('לנקות את כל הטופס?')) return; set(DK, ''); closeOv(); X.returns(); };
+  var btn = r.querySelector('.send2'), dupOk = false;
+  btn.onclick = function(){
+    var cust = $('rCu').value.trim(), ag = $('rAg').value, prods = [];
+    if (!cust) return alert('כתבו שם לקוח'); if (!ag) return alert('בחרו סוכן (או "לא ידוע")'); if (!ex()) return alert('בחרו האם הוחלף במעמד ההחזרה');
+    for (var n = 1; n <= 3; n++) { var p = acs[n - 1].get(), q = $('rQ' + n).value.trim(), b = $('rB' + n).value.trim(), t = $('rT' + n).value;
+      if (!p.sku && !p.desc) { if (n === 1) return alert('מלאו את מוצר 1'); continue; }
+      if (!q) return alert('כתבו כמות למוצר ' + n); if (n === 1 && (!b || !t)) return alert('מספר אצווה ותאריך אצווה של מוצר 1 – חובה');
+      prods.push({ sku: [p.sku, p.desc].filter(function(x){ return x; }).join(' – '), qty: q, batch: b, bdate: t }); }
+    var gf = Array.prototype.slice.call($('rG').files || [], 0, 3), pf = ($('rP').files || [])[0];
+    if (re() === 'בעיית איכות' && !gf.length) return alert('בבעיית איכות חובה לצרף צילום של הסחורה');
+    btn.disabled = true; btn.textContent = '⏳ מכין תמונות…';
+    Promise.all(gf.map(shrinkImg).concat([pf ? shrinkImg(pf) : Promise.resolve('')])).then(function(imgs){
+      var photo = imgs.pop(); btn.textContent = '⏳ שולח…';
+      return retPost({ mode: 'submit', test: !!(meInfo && meInfo.test), confirm_dup: dupOk, company: co(), customer: cust,
+        details: { agent: ag, reason: re(), reason_detail: $('rRd').value.trim(), customer_request: rq(), exchanged: ex(), urgency: ur() || 'רגיל' },
+        products: prods, doc_number: $('rDoc').value.trim(), description: $('rDsc').value.trim(), goods: imgs.filter(function(x){ return x; }), photo: photo });
+    }).then(function(j){
+      if (j.dup) { var t = (j.hits || []).map(function(h){ return 'טופס ' + h.no + ' – ' + h.when + (h.by ? ' – ' + h.by : '') + ': ' + h.items; }).join('\n');
+        if (confirm('⚠️ נראה שההחזרה הזו כבר נשלחה בשלושת הימים האחרונים:\n' + t + '\n\nלשלוח בכל זאת? (הילה תקבל עדכון)')) { dupOk = true; btn.disabled = false; btn.textContent = 'שליחה'; btn.onclick(); return; }
+        btn.disabled = false; btn.textContent = 'שליחה'; return; }
+      if (j.relogin) { alert(j.msg || 'צריך להיכנס מחדש'); btn.disabled = false; btn.textContent = 'שליחה'; return; }
+      if (!j.ok) throw 0;
+      set(DK, '');
+      r.innerHTML = '<div class="okmsg">✅ נשלח! מס׳ טופס: <b>' + esc(j.return_id) + '</b><br>' + (j.test ? esc(j.msg) : (j.exchange ? 'נרשם כהחלפה ללא זיכוי – ממתין לפעולת החזרה בסאפ.' : 'נשלח לסוכן ולמנהל.')) + '</div><button class="send2" type="button" id="okClose">סגירה</button>';
+      $('okClose').onclick = closeOv;
+    }).catch(function(){ alert('⚠️ לא נשלח – אין חיבור. הטופס נשמר בטלפון, נסו שוב.'); btn.disabled = false; btn.textContent = 'שליחה'; });
+  };
 };
 // ---------- management: important message ----------
 X.broadcast = function(){
