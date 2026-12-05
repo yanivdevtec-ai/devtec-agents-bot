@@ -254,6 +254,16 @@ function fileButtons(box){
 var busy = false;
 function send(text, label){
   text = String(text || '').trim(); if (!text || busy) return;
+  // locked bot + a number: maybe it's the management code – try that first, otherwise the bot checks the agents code as before
+  if (!authed && /^\d{4,8}$/.test(text.replace(/\s/g, '')) && !send.mgTried) {
+    send.mgTried = true; inp.value = '';
+    fetch(LOGIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: 'manage', code: text.replace(/\s/g, ''), sid: sid }) })
+      .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {};
+        if (j.ok) { saveCat('manage', j.name, j.ticket); add('bot', md('✅ קוד ניהול נכון! הכול פתוח – גם הבוט וגם מסך הניהול (⇄ כניסה אחרת).')); refreshMe(); }
+        else send(text); })
+      .catch(function(){ send(text); }).then(function(){ send.mgTried = false; });
+    return;
+  }
   busy = true; add('me', esc(label || text)); inp.value = ''; hideSugg();
   var t = add('bot typing', 'מחפש…');
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId: sid, chatInput: text, token: tok }) })
@@ -676,6 +686,8 @@ function refreshMe(){
   api('whoami').then(function(j){
     if (j && typeof j.test === 'boolean') set('dv_live', j.test ? '0' : '1');
     if (j && j.grp === 'manage') set('dv_beta', '1');
+    // management code opens the agents bot too
+    if (j && j.agent_tok && !authed) { saveTok(String(j.agent_tok)); authed = true; set('dv_ok', '1'); if (curScreen === 'chat') { showBar(); var lk = document.querySelectorAll('#msgs .lock'); for (var i = 0; i < lk.length; i++) lk[i].parentNode.removeChild(lk[i]); } }
     applyBeta();
     if (j && j.ok) { meInfo = j; refreshBell(); if (isBeta()) { syncPush(); maybePromoPopup(); } } }).catch(function(){}).then(function(){ meBusy = false; });
 }
