@@ -698,7 +698,7 @@ X.broadcast = function(){
     '<div id="bFo" style="display:none">' + field('שם השולח', 'bFn', { ph: 'שם' }) + '</div>' +
     '<label class="fl">למי?</label>' + btnGroup('bT', [['all','👥 כל המשתמשים'],['agents','🧑‍💼 סוכנים בלבד']]) +
     field('כותרת (לא חובה)', 'bH', { ph: 'למשל: שינוי בשעות המחסן' }) + field('ההודעה', 'bX', { area: true, ph: 'מה רוצים להודיע…' }) +
-    '<p class="hint">ההודעה נשארת במסך ההודעות עד שכל אחד לוחץ "קראתי", ונשלחת גם כהתראה קופצת.</p><button class="send2" type="button"></button>');
+    '<p class="hint">ההודעה נשלחת כהתראה קופצת ומופיעה במסך ההודעות (מסומנת כנקראה כשנכנסים).</p><button class="send2" type="button"></button>');
   var f = radio(r, 'bF'), t = radio(r, 'bT'); addMics(r);
   var fb = r.querySelectorAll('#bF button'); for (var i = 0; i < fb.length; i++) fb[i].addEventListener('click', function(){ $('bFo').style.display = this.getAttribute('data-v') === 'other' ? 'block' : 'none'; });
   var last = get('dv_bfrom'); if (last) { var lb = r.querySelector('#bF button[data-v="' + last + '"]'); if (lb) lb.click(); }
@@ -718,7 +718,7 @@ X.advisor = function(){
 };
 function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
 function wireFiles(root){ fileButtons(root); }
-// ---------- messages (stay until "קראתי" or until handled) ----------
+// ---------- messages (opening the screen marks everything as read) ----------
 function readSet(){ try { return JSON.parse(get('dv_read') || '[]'); } catch(e){ return []; } }
 function hideSet(){ try { return JSON.parse(get('dv_hide') || '[]'); } catch(e){ return []; } }
 function hideMsg(id){ markRead(id); var a = hideSet(); if (a.indexOf(id) < 0) { a.push(id); if (a.length > 400) a = a.slice(-400); set('dv_hide', JSON.stringify(a)); } }
@@ -732,10 +732,11 @@ X.msgs = function(){
     var hid = hideSet(); j.msgs = j.msgs.filter(function(m){ return hid.indexOf(m.id) < 0; });
     var rd = readSet(), list = j.msgs.filter(function(m){ return rd.indexOf(m.id) < 0; }), old = j.msgs.filter(function(m){ return rd.indexOf(m.id) >= 0; });
     function card(m, unread){ var canOut = m.kind === 'stock' && (curGroup() === 'warehouse' || curGroup() === 'manage');
-      return '<div class="card' + (unread ? ' unread' : '') + '" data-id="' + esc(m.id) + '"><h4>' + esc(m.title) + '</h4><span class="meta">' + esc(m.when) + '</span><p>' + (m.kind === 'advisor' ? md(m.body) : esc(m.body)) + '</p>' + filesHtml(m.files) +
-        '<div class="act">' + (unread ? '<button type="button" class="rd">✔ קראתי</button>' : '') + (canOut ? '<button type="button" class="out" data-ref="' + esc(m.ref) + '">✅ יצא (הטיפול הסתיים)</button>' : '') + (m.kind === 'promo' ? '<button type="button" class="pr">🔥 לצפייה במבצע</button>' : '') + (!unread && m.kind !== 'stock' ? '<button type="button" class="hd">🗑 מחיקה מהרשימה</button>' : '') + '</div></div>'; }
-    l.innerHTML = (list.length ? list.map(function(m){ return card(m, true); }).join('') : '<div class="okmsg">אין הודעות חדשות 👍</div>') + (old.length ? '<h3 style="margin-top:20px;color:#9a9a9a">הודעות שקראתי (עד שהטיפול יסתיים)</h3>' + old.map(function(m){ return card(m, false); }).join('') : '');
+      return '<div class="card' + (unread ? ' unread' : '') + '" data-id="' + esc(m.id) + '"><h4>' + (unread ? '<span style="display:inline-block;padding:0 7px;margin-left:6px;border-radius:10px;background:#e53935;color:#fff;font-size:12px;font-weight:800;line-height:20px">חדש</span>' : '') + esc(m.title) + '</h4><span class="meta">' + esc(m.when) + '</span><p>' + (m.kind === 'advisor' ? md(m.body) : esc(m.body)) + '</p>' + filesHtml(m.files) +
+        '<div class="act">' + (canOut ? '<button type="button" class="out" data-ref="' + esc(m.ref) + '">✅ יצא (הטיפול הסתיים)</button>' : '') + (m.kind === 'promo' ? '<button type="button" class="pr">🔥 לצפייה במבצע</button>' : '') + (m.kind !== 'stock' ? '<button type="button" class="hd">🗑 מחיקה מהרשימה</button>' : '') + '</div></div>'; }
+    l.innerHTML = (list.length ? list.map(function(m){ return card(m, true); }).join('') : '<div class="okmsg">אין הודעות חדשות 👍</div>') + (old.length ? '<h3 style="margin-top:20px;color:#9a9a9a">הודעות קודמות</h3>' + old.map(function(m){ return card(m, false); }).join('') : '');
     wireFiles(l);
+    list.forEach(function(m){ markRead(m.id); });
     l.onclick = function(e){ var t = e.target, c = t.closest && t.closest('.card'); if (!c) return; var id = c.getAttribute('data-id');
       if (t.classList.contains('rd')) { markRead(id); c.classList.remove('unread'); t.parentNode.removeChild(t); refreshBell(); }
       if (t.classList.contains('hd')) { hideMsg(id); c.parentNode.removeChild(c); }
