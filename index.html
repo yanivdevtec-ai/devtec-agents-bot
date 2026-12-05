@@ -73,16 +73,61 @@ header{position:relative}
 .draft b{display:block;font-size:18px;color:#fff}
 .draft span{display:block;font-size:14px;color:#bdbdbd;margin:2px 0 8px}
 .draft a{display:block;padding:12px;border-radius:12px;background:#40af49;color:#fff;font-size:17px;font-weight:700;text-align:center;text-decoration:none}
+/* ===== new: bell, overlay screens, autocomplete, mic ===== */
+#bell{display:none;position:absolute;right:8px;bottom:6px;background:#161616;color:#fff;border:1px solid #40af49;border-radius:14px;padding:4px 10px;font-size:17px;cursor:pointer}
+#bell .bd,.chip .bd,.big .bd{display:inline-block;min-width:20px;padding:0 5px;margin-right:4px;border-radius:10px;background:#e53935;color:#fff;font-size:13px;font-weight:800;line-height:20px;text-align:center;vertical-align:middle}
+#ov{display:none;position:fixed;inset:0;z-index:50;background:#0d0d0d;overflow-y:auto}
+#ov .in{max-width:720px;margin:0 auto;padding:0 14px 40px}
+#ov .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:#000;border-bottom:3px solid #40af49;margin:0 -14px 14px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+#ov .top h2{flex:1;margin:0;font-size:20px;color:#fff}
+#ov .x{background:#161616;color:#fff;border:1px solid #40af49;border-radius:14px;padding:6px 12px;font-size:16px;font-family:inherit;cursor:pointer}
+.fl{display:block;margin:12px 0 4px;font-size:16px;font-weight:700;color:#9be3a0}
+.fr{display:flex;gap:6px;align-items:stretch}
+.fr input,.fr textarea,.fr select{flex:1;min-width:0;background:#161616;color:#fff;border:1px solid #40af49;border-radius:12px;padding:12px;font-size:18px;font-family:inherit;outline:none}
+.fr textarea{min-height:96px;resize:vertical}
+.mic2{flex:0 0 auto;background:#161616;color:#fff;border:1px solid #40af49;border-radius:12px;padding:0 12px;font-size:20px;cursor:pointer}
+.mic2.rec{background:#e53935;border-color:#e53935}
+.hint{color:#bdbdbd;font-size:14px;margin:4px 0 0}
+.acl{margin-top:6px;border:1px solid #2c2c2c;border-radius:12px;overflow:hidden;background:#141414}
+.acl button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #262626;color:#fff;padding:10px 12px;font-size:16px;font-family:inherit;cursor:pointer}
+.acl button b{color:#5ed266}
+.acl button small{display:block;color:#a8a8a8;font-size:13px;margin-top:2px}
+.acl button.free{color:#ffd54f;font-weight:700}
+.pick{margin-top:6px;padding:8px 10px;border-radius:10px;background:#0f2a12;color:#cfeccf;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.btns button{flex:1 1 40%;border:1px solid #40af49;background:#161616;color:#fff;border-radius:12px;padding:12px 8px;font-size:16px;font-family:inherit;cursor:pointer}
+.btns button.on{background:#40af49;font-weight:800}
+.btns button.red.on{background:#c62828;border-color:#c62828}
+.send2{display:block;width:100%;margin-top:18px;padding:16px;border:0;border-radius:14px;background:#40af49;color:#fff;font-size:20px;font-weight:800;font-family:inherit;cursor:pointer}
+.send2:disabled{opacity:.6}
+.card{border:1px solid #2c2c2c;border-radius:14px;background:#161616;padding:12px;margin:0 0 10px}
+.card h4{margin:0 0 4px;font-size:17px;color:#fff}
+.card p{margin:4px 0;font-size:16px;white-space:pre-wrap;line-height:1.5;color:#e6e6e6}
+.card .meta{font-size:13px;color:#9a9a9a}
+.card.unread{border-color:#e53935}
+.card .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.card .act button,.card .act a{flex:1 1 auto;border:1px solid #40af49;background:#0f2a12;color:#fff;border-radius:12px;padding:10px;font-size:15px;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:13px;font-weight:700;background:#333;color:#fff}
+.tag.exp{background:#c62828}.tag.soon{background:#ef6c00}.tag.slow{background:#5d4037}.tag.ok{background:#2e7d32}
+.okmsg{margin-top:12px;padding:12px;border-radius:12px;background:#0f2a12;border:1px solid #40af49;font-size:17px;text-align:center}
+.promo{border:3px solid #ff7043;border-radius:16px;background:linear-gradient(180deg,#2a1208,#161616);padding:16px;margin-bottom:12px}
+.promo h3{margin:0 0 6px;font-size:22px;color:#ffab91}
+.promo p{font-size:18px;white-space:pre-wrap;line-height:1.55;margin:6px 0}
+.ins{border:2px dashed #40af49;border-radius:14px;padding:12px;margin:12px 0;background:#121a12}
+.ins ol{margin:6px 0;padding-right:22px;font-size:16px;line-height:1.7}
+/* new features stay hidden for everyone except management until test mode is switched off in n8n */
+body:not(.beta) .nx{display:none!important}
+.testbar{background:#5d4a00;color:#ffe082;text-align:center;font-size:13px;padding:4px}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button id="switch">⇄ כניסה אחרת</button><span class="logo"></span><h1 id="ttl">דבטק – קבצים לסוכנים</h1><p id="sub">מפרטים, גיליונות בטיחות, קטלוגים וסרטונים</p></header>
+<header><button id="bell" title="הודעות">🔔</button><button id="switch">⇄ כניסה אחרת</button><span class="logo"></span><h1 id="ttl">דבטק – קבצים לסוכנים</h1><p id="sub">מפרטים, גיליונות בטיחות, קטלוגים וסרטונים</p></header>
 <div class="scr" id="cats">
 <h2>מי נכנס?</h2>
 <button class="big" data-c="agents">🧑‍💼 סוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>
 <button class="big" data-c="warehouse">📦 מחסן ולוגיסטיקה<small>טופס החזרת סחורה</small></button>
-<button class="big" data-c="collect">💰 גבייה והנהלת חשבונות<small>דיווחי גבייה</small></button>
+<button class="big" data-c="collect">💰 גבייה והנהלת חשבונות<small>דיווחי גבייה והודעות</small></button>
 <button class="big" data-c="manage">⭐ ניהול<small>כל האפשרויות</small></button>
 </div>
 <div class="scr" id="login">
@@ -109,9 +154,16 @@ header{position:relative}
 <button class="chip" data-v="#f2">🏦 אישור ניהול חשבון</button>
 <button class="chip" data-v="#f3">📒 אישור ניהול ספרים</button>
 </div>
+<div class="row nx" id="tools">
+<button class="chip" id="tPromo" style="display:none;border-color:#ff7043">🔥 מבצע</button>
+<button class="chip" id="tPrice">💲 בעיית מחיר</button>
+<button class="chip" id="tStock">📦 מלאי להוצאה</button>
+<button class="chip" id="tMsgs">🔔 הודעות</button>
+</div>
 </div>
 <footer><input id="in" placeholder="מה לשלוח לך?" autocomplete="off"><button id="mic" title="חיפוש קולי">🎤</button><button id="send">שלח</button></footer>
 </div>
+<div id="ov"><div class="in"><div class="top"><h2 id="ovT"></h2><button class="x" id="ovX">✕ סגירה</button></div><div id="ovB"></div></div></div>
 <script>
 (function(){
 var API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-agents-msg';
@@ -200,7 +252,7 @@ function send(text, label){
       var out = tidy(String(j.output || j.text || 'לא התקבלה תשובה, נסו שוב.'));
       if (j.token) saveTok(String(j.token));
       t.className = 'm bot'; t.innerHTML = (!authed && /קוד/.test(out) && !/קוד נכון/.test(out)) ? '<span class="lock">' + esc(out) + '</span>' : md(out);
-      if (/קוד נכון/.test(out)) { authed = true; set('dv_ok','1'); showBar(); }
+      if (/קוד נכון/.test(out)) { authed = true; set('dv_ok','1'); showBar(); refreshMe(); }
       if (/קוד גישה/.test(out) && !/קוד נכון/.test(out)) { authed = false; set('dv_ok','0'); clearTok(); showBar(); }
       if (/לשלוח גם\?/.test(out)) {
         var w = document.createElement('div'); w.className = 'inl';
@@ -263,10 +315,12 @@ function screen(which){
   footer.style.display = chat ? 'flex' : 'none';
   if (chat) showBar(); else bar.style.display = 'none';
   $('switch').style.display = (which === 'cats') ? 'none' : 'block';
+  curScreen = which; refreshBell();
 }
 function openChat(){
   head('דבטק – קבצים לסוכנים', 'מפרטים, גיליונות בטיחות, קטלוגים וסרטונים');
   screen('chat');
+  refreshMe();
   if (!greeted) {
     greeted = true;
     add('bot', md('שלום! 👋 כאן מקבלים כל חומר על מוצרי דבטק:\n📄 מפרטים · ⚠️ בטיחות · 📘 ברושורים · 📚 קטלוגים · 🎬 סרטונים · 🖼️ תמונות מפרויקטים · 🧪 דוחות בדיקה\n📝 וגם טפסים: טופס פתיחת לקוח ופרטי בנק\nכותבים שם מוצר או צורך, ובכפתורים למטה בוחרים סוג קובץ.') + (authed ? '' : '<span class="lock">🔒 כדי להתחיל – הקלידו קוד גישה</span>'));
@@ -276,8 +330,8 @@ function openCats(){ head('דבטק – אפליקציה', 'בחרו איך לה
 var pendingCat = '';
 function openLogin(c){
   pendingCat = c; $('codeIn').value = ''; $('loginErr').textContent = '';
-  $('loginTtl').textContent = c === 'manage' ? '⭐ כניסת ניהול' : '📦 כניסת מחסן ולוגיסטיקה';
-  head('דבטק – אפליקציה', c === 'manage' ? 'ניהול' : 'מחסן ולוגיסטיקה'); screen('login');
+  $('loginTtl').textContent = c === 'manage' ? '⭐ כניסת ניהול' : c === 'collect' ? '💰 כניסת גבייה והנהלת חשבונות' : '📦 כניסת מחסן ולוגיסטיקה';
+  head('דבטק – אפליקציה', c === 'manage' ? 'ניהול' : c === 'collect' ? 'גבייה והנהלת חשבונות' : 'מחסן ולוגיסטיקה'); screen('login');
   setTimeout(function(){ try { $('codeIn').focus(); } catch(e){} }, 50);
 }
 function btnLink(href, title, sub, go){ return '<a class="big' + (go ? ' go' : '') + '" href="' + href + '">' + title + '<small>' + sub + '</small></a>'; }
@@ -287,15 +341,24 @@ function openPanel(c){
   var tk = get('dv_ticket') || '';
   h += '<div id="drafts"></div>';
   h += btnLink(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM, '📦 טופס החזרת סחורה', tk ? 'בחירת חברה ופרטי ההחזרה – בלי קוד נוסף' : 'בחירת חברה, קוד אישי ופרטי ההחזרה', true);
+  h += '<button class="big nx" data-x="expiry">⏳ קרוב/פג תוקף<small>קרוב לפג, פג תוקף או סחורה לא זזה – מודיע לסוכנים</small></button>';
+  h += '<button class="big nx" data-x="stockerr">📋 טעות במלאי<small>מק״ט וכמות בפועל – נשלח להילה ולנועה</small></button>';
+  h += '<button class="big nx" data-x="stock">📦 מלאי להוצאה<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
+  h += '<button class="big nx" data-x="skufind">🔎 איתור מק״ט לטופס ההחזרה<small>מוצאים מק״ט / תיאור ומעתיקים לטופס</small></button>';
   if (c === 'manage') {
+    h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 עדכון מבצע השבוע<small>מוצר, טקסט ותאריך סיום – הסוכנים מקבלים חלון קופץ</small></button>';
+    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (ניסוי)<small>שאלה מקצועית – התשובה מגיעה להודעות תוך כמה דקות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
   }
+  h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   $('panel').innerHTML = h;
   var tc = $('toChat'); if (tc) tc.onclick = openChat;
+  wireX($('panel'));
   head('דבטק – אפליקציה', c === 'manage' ? '⭐ ניהול' : '📦 מחסן ולוגיסטיקה'); screen('panel');
   if (tk) loadDrafts(tk);
+  refreshMe();
 }
 function fmtTime(v){
   var d = new Date(v);
@@ -327,7 +390,7 @@ var cbs = document.querySelectorAll('#cats .big');
 for (var i=0;i<cbs.length;i++) cbs[i].onclick = function(){
   var c = this.getAttribute('data-c');
   if (c === 'agents') { clearCat(); openChat(); }
-  else if (c === 'collect') { location.href = COLLECT; }
+  else if (c === 'collect') { if (!isBeta()) { location.href = COLLECT; return; } if (catSaved() === 'collect') openCollect(); else openLogin('collect'); }
   else if (catSaved() === c) openPanel(c);
   else openLogin(c);
 };
@@ -338,11 +401,12 @@ function doLogin(){
   var code = $('codeIn').value.replace(/\s/g, '');
   if (!code || loginBusy) return;
   loginBusy = true; $('loginErr').textContent = 'בודק…';
-  fetch(LOGIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: pendingCat, code: code, sid: sid }) })
+  var isCol = pendingCat === 'collect';
+  fetch(isCol ? API2 : LOGIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(isCol ? { action: 'login_collect', code: code, sid: sid } : { category: pendingCat, code: code, sid: sid }) })
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (Array.isArray(j)) j = j[0] || {};
-      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); openPanel(pendingCat); }
+      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); if (isCol) openCollect(); else openPanel(pendingCat); }
       else { $('loginErr').textContent = j.msg || '❌ קוד שגוי, נסו שוב.'; $('codeIn').value = ''; }
     })
     .catch(function(){ $('loginErr').textContent = '⚠️ אין חיבור כרגע. נסו שוב בעוד רגע.'; })
@@ -350,13 +414,318 @@ function doLogin(){
 }
 $('loginGo').onclick = doLogin;
 $('codeIn').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
+// =====================================================================================
+// NEW (12.2026): warehouse reports, price problem, weekly promo, messages, push alerts, product advisor, voice everywhere.
+// All logic in n8n workflow "דבטק – אפליקציה: מחסן, מחיר, מבצע, הודעות והתראות" (webhook devtec-app-api, products: devtec-app-products)
+// =====================================================================================
+var API2 = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-api';
+var PRODS = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-products';
+var FILE = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-file?id=';
+var curScreen = '', meInfo = null, ov = $('ov');
+function isBeta(){ return get('dv_beta') === '1' || get('dv_live') === '1'; }
+function applyBeta(){ document.body.classList.toggle('beta', isBeta()); }
+function curGroup(){ var c = catSaved(); if (c === 'manage' || c === 'warehouse' || c === 'collect') return c; return authed ? 'agents' : ''; }
+function authObj(){ var o = {}; if (tok) o.tok = tok; var c = catSaved(); if (c) o.ticket = get('dv_ticket') || ''; return o; }
+function api(action, data){
+  var b = data || {}; b.action = action; b.auth = authObj(); b.agent_name = get('dv_agent') || '';
+  return fetch(API2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
+}
+function isStandalone(){ try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; } catch(e){ return false; } }
+// ---------- overlay screens ----------
+var ovBack = null;
+function openOv(title, html, back){ $('ovT').textContent = title; $('ovB').innerHTML = html; ov.style.display = 'block'; ov.scrollTop = 0; ovBack = back || null; return $('ovB'); }
+function closeOv(){ ov.style.display = 'none'; $('ovB').innerHTML = ''; stopMic(); var b = ovBack; ovBack = null; if (b) b(); refreshMe(); }
+$('ovX').onclick = closeOv;
+function wireX(root){ var bs = root.querySelectorAll('[data-x]'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ X[this.getAttribute('data-x')](); }; }
+// ---------- voice input (🎤) for every field ----------
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition, micRec = null, micBtnOn = null;
+function stopMic(){ try { micRec && micRec.stop(); } catch(e){} micRec = null; if (micBtnOn) micBtnOn.classList.remove('rec'); micBtnOn = null; }
+function micFor(inp){
+  if (!SR) return null;
+  var b = document.createElement('button'); b.type = 'button'; b.className = 'mic2'; b.textContent = '🎤'; b.title = 'הקלטה בקול';
+  b.onclick = function(){
+    if (micRec) { var same = micBtnOn === b; stopMic(); if (same) return; }
+    var r = new SR(); r.lang = 'he-IL'; r.interimResults = true; r.maxAlternatives = 1;
+    var base = inp.value ? inp.value.replace(/\s+$/, '') + ' ' : '';
+    r.onresult = function(e){ var s = ''; for (var i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; inp.value = base + s; try { inp.dispatchEvent(new Event('input')); } catch(x){} };
+    r.onerror = function(e){ if (e.error === 'not-allowed' || e.error === 'service-not-allowed') alert('🎤 צריך לאשר גישה למיקרופון.'); };
+    r.onend = function(){ if (micRec === r) { micRec = null; b.classList.remove('rec'); micBtnOn = null; } };
+    micRec = r; micBtnOn = b; b.classList.add('rec');
+    try { r.start(); } catch(x){ stopMic(); }
+  };
+  return b;
+}
+function addMics(root){ var fs = root.querySelectorAll('.fr'); for (var i = 0; i < fs.length; i++) { var inp = fs[i].querySelector('input:not([type=date]):not([inputmode=numeric]),textarea'); if (inp && !fs[i].querySelector('.mic2') && !fs[i].hasAttribute('data-nomic')) { var m = micFor(inp); if (m) fs[i].appendChild(m); } } }
+function field(label, id, opt){ opt = opt || {}; var t = opt.area ? '<textarea id="' + id + '" placeholder="' + esc(opt.ph || '') + '"></textarea>' : '<input id="' + id + '" ' + (opt.type ? 'type="' + opt.type + '" ' : '') + (opt.num ? 'inputmode="decimal" ' : '') + 'placeholder="' + esc(opt.ph || '') + '" autocomplete="off">'; return '<label class="fl" for="' + id + '">' + label + '</label><div class="fr"' + (opt.nomic ? ' data-nomic' : '') + '>' + t + '</div>' + (opt.hint ? '<p class="hint">' + opt.hint + '</p>' : ''); }
+// ---------- product / SKU autocomplete (list loaded once a day, search on the phone) ----------
+var PL = null, PLwait = [];
+function loadProducts(cb){
+  if (PL) return cb && cb(PL);
+  try { var c = JSON.parse(get('dv_prods') || 'null'); if (c && c.t > Date.now() - 86400000 && c.d) { PL = buildPL(c.d); return cb && cb(PL); } } catch(e){}
+  if (cb) PLwait.push(cb); if (PLwait.length > 1) return;
+  fetch(PRODS).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; try { set('dv_prods', JSON.stringify({ t: Date.now(), d: j })); } catch(e){} PL = buildPL(j); })
+    .catch(function(){ PL = PL || []; }).then(function(){ var w = PLwait; PLwait = []; w.forEach(function(f){ f(PL); }); });
+}
+var FIN = { 'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ' };
+function nz(s){ return String(s || '').toLowerCase().replace(/[֑-ׇ]/g, '').replace(/[ךםןףץ]/g, function(c){ return FIN[c]; }).replace(/["'״׳`\-–_.,\/()+:;]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function ph(s){ return nz(s).replace(/[אהויע\s]/g, '').replace(/(.)\1+/g, '$1'); }
+function buildPL(j){
+  var out = [], byName = {};
+  (j && j.prods || []).forEach(function(p){ var it = { sku: '', name: p.p, sub: p.d || '', f: p.f || '', key: p.p + ' ' + (p.a || '') }; byName[nz(p.p)] = it; out.push(it); });
+  var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
+  skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); });
+  return skus.concat(out);
+}
+function searchPL(q){
+  var toks = nz(q).split(' ').filter(function(t){ return t; }); if (!toks.length || !PL) return [];
+  var res = [];
+  for (var i = 0; i < PL.length; i++) {
+    var it = PL[i], sc = 0, miss = 0;
+    for (var k = 0; k < toks.length; k++) { var t = toks[k], pt = ph(t);
+      if (it.nn.indexOf(t) >= 0) sc += 5; else if (it.n.indexOf(t) >= 0) sc += 3; else if (pt.length >= 2 && it.p.indexOf(pt) >= 0) sc += 2; else miss++; }
+    if (miss === 0 || (toks.length >= 3 && miss === 1 && sc >= 6)) { if (it.nn.indexOf(toks[0]) === 0) sc += 3; if (it.sku) sc += 1; res.push([sc, it]); }
+  }
+  res.sort(function(a, b){ return b[0] - a[0]; });
+  return res.slice(0, 8).map(function(r){ return r[1]; });
+}
+// two linked fields: SKU + product/description. Typing in either suggests; picking fills both. Always a "write it myself" option.
+function acWidget(root, opt){
+  opt = opt || {};
+  var w = root.querySelector('.acw'); var skuI = w.querySelector('.acsku'), descI = w.querySelector('.acdesc'), list = w.querySelector('.acl'), pick = w.querySelector('.pick');
+  var st = { sku: '', desc: '', f: '', picked: false };
+  function show(q, from){
+    if (!PL) { loadProducts(function(){ show(q, from); }); return; }
+    var r = q.trim().length >= 2 ? searchPL(q) : [];
+    if (!q.trim()) { list.style.display = 'none'; return; }
+    var h = r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b>' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
+    h += '<button type="button" class="free">✍️ לא מצאתי – אכתוב בעצמי</button>';
+    list.innerHTML = h; list.style.display = 'block';
+    var bs = list.querySelectorAll('button[data-i]');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; if (skuI) skuI.value = it.sku || (from === 'sku' ? skuI.value : ''); descI.value = it.name; st.f = it.f; st.picked = true; list.style.display = 'none'; pick.style.display = 'block'; pick.textContent = '✔ נבחר: ' + (it.sku ? it.sku + ' – ' : '') + it.name + (it.f ? ' (יש מפרט)' : ''); if (opt.onPick) opt.onPick(it); };
+    list.querySelector('.free').onclick = function(){ list.style.display = 'none'; st.picked = false; st.f = ''; pick.style.display = 'block'; pick.textContent = '✍️ כתיבה חופשית – ממלאים ' + (skuI ? 'מק״ט ו/או תיאור' : 'את שם המוצר') + ' בעצמכם'; (from === 'sku' ? descI : (skuI || descI)).focus(); };
+  }
+  if (skuI) skuI.addEventListener('input', function(){ st.picked = false; st.f = ''; pick.style.display = 'none'; show(skuI.value, 'sku'); });
+  descI.addEventListener('input', function(){ st.picked = false; st.f = ''; pick.style.display = 'none'; show(descI.value, 'desc'); });
+  loadProducts();
+  return { get: function(){ return { sku: skuI ? skuI.value.trim() : '', desc: descI.value.trim(), f: st.f }; } };
+}
+function acHtml(withSku, label){ return '<div class="acw">' + (withSku ? field('מק״ט', 'acS', { ph: 'מקלידים מק״ט…', nomic: false }).replace('<input id="acS"', '<input id="acS" class="acsku" dir="ltr"') : '') + field(label || 'מוצר / תיאור', 'acD', { ph: 'שם מוצר או תיאור בעברית…' }).replace('<input id="acD"', '<input id="acD" class="acdesc"') + '<div class="acl" style="display:none"></div><div class="pick" style="display:none"></div></div>'; }
+function btnGroup(id, items, cls){ return '<div class="btns" id="' + id + '">' + items.map(function(x){ return '<button type="button" data-v="' + x[0] + '"' + (cls && cls[x[0]] ? ' class="' + cls[x[0]] + '"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
+function radio(root, id){ var v = ''; var bs = root.querySelectorAll('#' + id + ' button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ for (var k = 0; k < bs.length; k++) bs[k].classList.remove('on'); this.classList.add('on'); v = this.getAttribute('data-v'); }; return function(){ return v; }; }
+function submitBtn(root, label, fn){ var b = root.querySelector('.send2'); b.textContent = label; b.onclick = function(){ if (b.disabled) return; var r = fn(); if (!r) return; b.disabled = true; var old = b.textContent; b.textContent = '⏳ שולח…';
+  r.then(function(j){ if (j && j.ok) { root.innerHTML = '<div class="okmsg">' + esc(j.msg || '✅ נשלח') + '</div><button class="send2" type="button" id="okClose">סגירה</button>'; $('okClose').onclick = closeOv; refreshMe(); }
+    else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); } })
+   .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = false; b.textContent = old; }); }; }
+var STATE_BTNS = [['m3','3 חודשים ומעלה'],['m2','עוד כחודשיים'],['m1','עוד כחודש'],['e0','פג החודש'],['e1','פג לפני חודש'],['e2','פג לפני חודשיים'],['e3','פג לפני 3 חודשים'],['slow','🐢 סחורה לא זזה']];
+var X = {};
+// ---------- warehouse: near expiry / expired / slow-moving ----------
+X.expiry = function(){
+  var r = openOv('⏳ קרוב/פג תוקף', '<p class="hint">דבטק בלבד. מקלידים מק״ט או תיאור ובוחרים מהרשימה.</p>' + acHtml(true) +
+    field('כמות משוערת', 'eQ', { ph: 'למשל: כ-40 קרטונים', hint: 'אין צורך לדייק – הערכה מספיקה.' }) +
+    '<label class="fl">מצב</label>' + btnGroup('eS', STATE_BTNS, { e0: 'red', e1: 'red', e2: 'red', e3: 'red' }) +
+    field('הערה (לא חובה)', 'eN', { area: true, ph: 'אצווה, מיקום במחסן…' }) + '<button class="send2" type="button"></button>');
+  var ac = acWidget(r), s = radio(r, 'eS'); addMics(r);
+  submitBtn(r, 'שליחה לסוכנים', function(){ var p = ac.get(), q = $('eQ').value.trim(); if (!p.sku && !p.desc) return alert('בחרו או כתבו מוצר'); if (!q) return alert('כתבו כמות משוערת'); if (!s()) return alert('בחרו מצב'); return api('expiry', { sku: p.sku, desc: p.desc, qty: q, state: s(), note: $('eN').value.trim() }); });
+};
+X.stockerr = function(){
+  var r = openOv('📋 טעות במלאי', '<p class="hint">נשלח להילה ולנועה זיו.</p>' + acHtml(true) + field('כמות בפועל במחסן', 'sQ', { ph: 'כמה יש בפועל' }) + field('הערה (לא חובה)', 'sN', { area: true, ph: 'מה רואים במערכת, מיקום…' }) + '<button class="send2" type="button"></button>');
+  var ac = acWidget(r); addMics(r);
+  submitBtn(r, 'שליחה', function(){ var p = ac.get(), q = $('sQ').value.trim(); if (!p.sku && !p.desc) return alert('בחרו או כתבו מוצר'); if (!q) return alert('כתבו כמות בפועל'); return api('stock_error', { sku: p.sku, desc: p.desc, qty: q, note: $('sN').value.trim() }); });
+};
+X.skufind = function(){
+  var r = openOv('🔎 איתור מק״ט לטופס ההחזרה', '<p class="hint">מחפשים ובוחרים, לוחצים "העתקה" ומדביקים בשדה המוצר בטופס ההחזרה (לחיצה ארוכה ← הדבק). בטופס עצמו אפשר לדבר דרך מיקרופון המקלדת.</p>' + acHtml(true) + '<button class="send2" type="button">📋 העתקה</button>');
+  var ac = acWidget(r); addMics(r);
+  r.querySelector('.send2').onclick = function(){ var p = ac.get(), t = [p.sku, p.desc].filter(function(x){ return x; }).join(' – '); if (!t) return; var done = function(){ alert('✅ הועתק: ' + t); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('העתיקו:', t); }); else prompt('העתיקו:', t); };
+};
+X.stock = function(){
+  var r = openOv('📦 מלאי להוצאה', '<p class="note">טוען…</p>');
+  api('stock_list').then(function(j){
+    if (!j.ok) { r.innerHTML = '<p class="err">' + esc(j.msg || 'שגיאה') + '</p>'; return; }
+    var canOut = curGroup() === 'warehouse' || curGroup() === 'manage';
+    if (!j.items.length) { r.innerHTML = '<div class="okmsg">אין כרגע סחורה ברשימה 👍</div>'; return; }
+    r.innerHTML = j.items.map(function(s){ var cls = s.st === 'slow' ? 'slow' : (s.st || '').charAt(0) === 'e' ? 'exp' : 'soon';
+      return '<div class="card"><h4>' + esc((s.sku ? s.sku + ' – ' : '') + s.desc) + '</h4><span class="tag ' + cls + '">' + esc(s.state) + '</span> <span class="meta">כמות משוערת: ' + esc(s.qty) + ' · ' + esc(s.when) + ' · ' + esc(s.by) + '</span>' + (s.note ? '<p>' + esc(s.note) + '</p>' : '') +
+        (cls === 'exp' ? '<p class="meta">פג תוקף – אפשר לפנות ליניב למחיר מיוחד</p>' : '') + (canOut ? '<div class="act"><button type="button" data-id="' + esc(s.id) + '">✅ יצא</button></div>' : '') + '</div>'; }).join('');
+    var bs = r.querySelectorAll('button[data-id]');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var b = this; if (!confirm('לסמן שהסחורה יצאה? היא תרד מהרשימה ומההודעות.')) return; b.disabled = true; api('stock_out', { id: b.getAttribute('data-id') }).then(function(j){ if (j.ok) { var c = b.closest('.card'); c.parentNode.removeChild(c); } else { alert(j.msg || 'שגיאה'); b.disabled = false; } }); };
+  }).catch(function(){ r.innerHTML = '<p class="err">⚠️ אין חיבור כרגע.</p>'; });
+};
+// ---------- agents: price problem ----------
+X.price = function(){
+  var r = openOv('💲 בעיית מחיר', '<label class="fl">סוג</label>' + btnGroup('pM', [['market','📈 מחיר שוק'],['customer','👤 לקוח ספציפי']]) +
+    field('שם הסוכן', 'pA', { ph: 'השם שלך' }) +
+    '<div id="pCw" style="display:none">' + field('שם הלקוח', 'pC', { ph: 'שם הלקוח' }) + '</div>' + acHtml(true, 'מוצר') +
+    '<div id="pQl"></div><div class="fr" data-nomic><input id="pQ" inputmode="decimal" placeholder="כמות"></div>' + btnGroup('pU', [['חודשי','בחודש'],['להזמנה','להזמנה']]) +
+    field('מחיר נדרש', 'pP', { ph: 'למשל: 18 ₪ לשפופרת', nomic: true }) + field('הערה (לא חובה)', 'pN', { area: true, ph: 'מתחרה, פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
+  $('pA').value = get('dv_agent') || '';
+  var ac = acWidget(r), u = radio(r, 'pU'), mode = 'market';
+  var ms = r.querySelectorAll('#pM button');
+  function setMode(m){ mode = m; for (var i = 0; i < ms.length; i++) ms[i].classList.toggle('on', ms[i].getAttribute('data-v') === m); $('pCw').style.display = m === 'customer' ? 'block' : 'none'; $('pQl').innerHTML = '<label class="fl">' + (m === 'customer' ? 'כמות מוערכת ללקוח' : 'כמות מוערכת בשוק') + '</label>'; }
+  for (var i = 0; i < ms.length; i++) ms[i].onclick = function(){ setMode(this.getAttribute('data-v')); };
+  setMode('market'); addMics(r);
+  submitBtn(r, 'שליחה ליניב, מור, נועה ועודד', function(){ var p = ac.get(), a = $('pA').value.trim(); if (a) set('dv_agent', a);
+    if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('pP').value.trim()) return alert('כתבו מחיר נדרש'); if (mode === 'customer' && !$('pC').value.trim()) return alert('כתבו שם לקוח');
+    return api('price', { mode: mode, customer: $('pC').value.trim(), product: p.desc || p.sku, sku: p.sku, qty: $('pQ').value.trim(), qty_unit: u(), price: $('pP').value.trim(), note: $('pN').value.trim(), agent_name: a }); });
+};
+// ---------- management: weekly promo ----------
+X.promo = function(){
+  var r = openOv('🔥 עדכון מבצע השבוע', '<div id="curP"></div>' + acHtml(false, 'מוצר במבצע') + '<p class="hint">בחירה מהרשימה מצרפת את המפרט הטכני אוטומטית (לשיתוף "מבצע + מפרט").</p>' +
+    field('טקסט המבצע', 'prT', { area: true, ph: 'מה המבצע, מחיר, תנאים…' }) + field('תאריך סיום', 'prU', { type: 'date', nomic: true }) +
+    '<label class="fl"><input type="checkbox" id="prM" checked> לשלוח מייל טיזר לסוכנים (עם קוד הכניסה וכפתור התקנה)</label>' + '<button class="send2" type="button"></button>');
+  var d = new Date(Date.now() + 7 * 86400000); $('prU').value = d.toISOString().slice(0, 10);
+  var spec = { f: '', name: '' }; var ac = acWidget(r, { onPick: function(it){ spec = { f: it.f, name: it.name }; } }); addMics(r);
+  api('promo_get').then(function(j){ var p = j && j.promo; if (!p) return; $('curP').innerHTML = '<div class="promo"><h3>מבצע פעיל: ' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (p.test ? '<p class="meta">🧪 מצב בדיקה – רק ניהול רואה</p>' : '') + '<div class="act"><button class="x" type="button" id="prEnd">⛔ סיום המבצע</button></div></div>';
+    $('prEnd').onclick = function(){ if (!confirm('לסיים את המבצע?')) return; api('promo_end').then(function(){ $('curP').innerHTML = '<div class="okmsg">המבצע הסתיים</div>'; }); }; });
+  submitBtn(r, 'פרסום המבצע', function(){ var p = ac.get(); if (!p.desc) return alert('בחרו מוצר'); if (!$('prT').value.trim()) return alert('כתבו טקסט למבצע');
+    var f = (spec.name === p.desc) ? spec.f : p.f;
+    return api('promo_set', { product: p.desc, text: $('prT').value.trim(), until: $('prU').value, spec_id: f || '', spec_name: f ? p.desc : '', teaser: $('prM').checked }); });
+};
+// ---------- management: hidden product advisor ----------
+X.advisor = function(){
+  var r = openOv('🧪 יועץ מוצר', '<p class="hint">נסיוני – גלוי רק בכניסת ניהול. התשובה נכתבת מתוך מפרטי דבטק והקטלוג ומגיעה להודעות + התראה (בדרך כלל תוך זמן קצר, לא מיידי).</p>' +
+    field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button"></button><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
+  addMics(r);
+  submitBtn(r, 'שליחת השאלה', function(){ var q = $('aQ').value.trim(); if (q.length < 3) return alert('כתבו שאלה'); return api('adv_ask', { q: q }); });
+  api('adv_list').then(function(j){ var l = $('aL'); if (!l) return; var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(function(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4><span class="meta">' + esc(a.when) + ' · ' + (a.status === 'answered' ? '✅ נענתה' : '⏳ ממתינה לתשובה') + '</span>' + (a.answer ? '<p>' + md(a.answer) + '</p>' + filesHtml(a.files) : '') + '</div>'; }).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); });
+};
+function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
+function wireFiles(root){ fileButtons(root); }
+// ---------- messages (stay until "קראתי" or until handled) ----------
+function readSet(){ try { return JSON.parse(get('dv_read') || '[]'); } catch(e){ return []; } }
+function markRead(id){ var a = readSet(); if (a.indexOf(id) < 0) { a.push(id); if (a.length > 400) a = a.slice(-400); set('dv_read', JSON.stringify(a)); } }
+function unreadCount(){ if (!meInfo || !meInfo.unread) return 0; var rd = readSet(); return meInfo.unread.filter(function(id){ return rd.indexOf(id) < 0; }).length; }
+X.msgs = function(){
+  var r = openOv('🔔 הודעות', '<div id="pushBox"></div><div id="mL"><p class="note">טוען…</p></div>');
+  pushBox();
+  api('inbox').then(function(j){
+    var l = $('mL'); if (!l) return; if (!j.ok) { l.innerHTML = '<p class="err">' + esc(j.msg || 'שגיאה') + '</p>'; return; }
+    var rd = readSet(), list = j.msgs.filter(function(m){ return rd.indexOf(m.id) < 0; }), old = j.msgs.filter(function(m){ return rd.indexOf(m.id) >= 0; });
+    function card(m, unread){ var canOut = m.kind === 'stock' && (curGroup() === 'warehouse' || curGroup() === 'manage');
+      return '<div class="card' + (unread ? ' unread' : '') + '" data-id="' + esc(m.id) + '"><h4>' + esc(m.title) + '</h4><span class="meta">' + esc(m.when) + '</span><p>' + (m.kind === 'advisor' ? md(m.body) : esc(m.body)) + '</p>' + filesHtml(m.files) +
+        '<div class="act">' + (unread ? '<button type="button" class="rd">✔ קראתי</button>' : '') + (canOut ? '<button type="button" class="out" data-ref="' + esc(m.ref) + '">✅ יצא (הטיפול הסתיים)</button>' : '') + (m.kind === 'promo' ? '<button type="button" class="pr">🔥 לצפייה במבצע</button>' : '') + '</div></div>'; }
+    l.innerHTML = (list.length ? list.map(function(m){ return card(m, true); }).join('') : '<div class="okmsg">אין הודעות חדשות 👍</div>') + (old.length ? '<h3 style="margin-top:20px;color:#9a9a9a">הודעות שקראתי (עד שהטיפול יסתיים)</h3>' + old.map(function(m){ return card(m, false); }).join('') : '');
+    wireFiles(l);
+    l.onclick = function(e){ var t = e.target, c = t.closest && t.closest('.card'); if (!c) return; var id = c.getAttribute('data-id');
+      if (t.classList.contains('rd')) { markRead(id); c.classList.remove('unread'); t.parentNode.removeChild(t); refreshBell(); }
+      if (t.classList.contains('out')) { if (!confirm('לסמן שהסחורה יצאה?')) return; t.disabled = true; api('stock_out', { id: t.getAttribute('data-ref') }).then(function(j){ if (j.ok) c.parentNode.removeChild(c); else { alert(j.msg || 'שגיאה'); t.disabled = false; } }); }
+      if (t.classList.contains('pr')) { closeOv(); X.promoView(); } };
+    if (meInfo) meInfo.unread = j.msgs.map(function(m){ return m.id; }); refreshBell();
+  }).catch(function(){ var l = $('mL'); if (l) l.innerHTML = '<p class="err">⚠️ אין חיבור כרגע.</p>'; });
+};
+// ---------- push notifications (Web Push, VAPID; message is pulled from n8n by sw.js) ----------
+function b64ToU8(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushBox(){
+  var bx = $('pushBox'); if (!bx) return;
+  if (!pushSupported()) { bx.innerHTML = '<p class="hint">' + (/iPhone|iPad/.test(navigator.userAgent) && !isStandalone() ? 'באייפון: התראות עובדות רק אחרי התקנה למסך הבית.' : 'הטלפון/הדפדפן הזה לא תומך בהתראות קופצות – ההודעות יחכו כאן.') + '</p>'; return; }
+  navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){
+    var on = sub && Notification.permission === 'granted' && get('dv_push_grp') === curGroup();
+    bx.innerHTML = on ? '<div class="btns"><button type="button" class="on" id="pTest">✅ התראות פעילות – בדיקה</button></div>' : '<button class="send2" type="button" id="pOn" style="margin-top:0">🔔 הפעלת התראות קופצות בטלפון</button><p class="hint">כדי לקבל התראה גם כשהאפליקציה סגורה.</p>';
+    if ($('pOn')) $('pOn').onclick = enablePush;
+    if ($('pTest')) $('pTest').onclick = function(){ var b = this; b.disabled = true; api('push_test', { endpoint: sub.endpoint }).then(function(j){ b.disabled = false; alert(j.ok ? '✅ נשלחה התראת בדיקה – אמורה להופיע תוך כמה שניות' : (j.msg || 'לא נשלח')); }); };
+  });
+}
+function enablePush(){
+  if (!meInfo || !meInfo.vapid) return alert('נסו שוב בעוד רגע');
+  Notification.requestPermission().then(function(p){
+    if (p !== 'granted') { alert('ההתראות חסומות. אפשר לאשר בהגדרות האתר/האפליקציה.'); throw 0; }
+    return navigator.serviceWorker.ready;
+  }).then(function(reg){ return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(meInfo.vapid) }); }); })
+    .then(function(sub){ return api('push_sub', { sub: sub.toJSON() }); })
+    .then(function(j){ if (j.ok) { set('dv_push_grp', curGroup()); pushBox(); alert('✅ ההתראות הופעלו'); } else alert(j.msg || 'לא הצלחתי להפעיל'); })
+    .catch(function(e){ if (e !== 0) alert('לא הצלחתי להפעיל התראות בטלפון הזה.'); });
+}
+// re-register the phone after switching entry type, so it gets that group's alerts
+function syncPush(){ if (!pushSupported() || Notification.permission !== 'granted' || !curGroup() || get('dv_push_grp') === curGroup()) return;
+  navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){ if (sub) api('push_sub', { sub: sub.toJSON() }).then(function(j){ if (j.ok) set('dv_push_grp', curGroup()); }); }).catch(function(){}); }
+// ---------- bell / badges / promo ----------
+function refreshBell(){
+  applyBeta();
+  var g = curGroup(), n = unreadCount(), show = isBeta() && !!g && (curScreen === 'chat' || curScreen === 'panel' || curScreen === 'collect');
+  var bell = $('bell'); bell.style.display = show ? 'block' : 'none'; bell.innerHTML = '🔔' + (n ? '<span class="bd">' + n + '</span>' : '');
+  var tm = $('tMsgs'); if (tm) tm.innerHTML = '🔔 הודעות' + (n ? '<span class="bd">' + n + '</span>' : '');
+  var pb = document.querySelector('#panel [data-x=msgs]'); if (pb) { var old = pb.querySelector('.bd'); if (old) old.parentNode.removeChild(old); if (n) { var s = document.createElement('span'); s.className = 'bd'; s.textContent = n; pb.insertBefore(s, pb.firstChild.nextSibling); } }
+  var tp = $('tPromo'); if (tp) tp.style.display = (meInfo && meInfo.promo) ? 'block' : 'none';
+  var ts = $('tStock'); if (ts) ts.innerHTML = '📦 מלאי להוצאה' + (meInfo && meInfo.open_stock ? '<span class="bd" style="background:#ef6c00">' + meInfo.open_stock + '</span>' : '');
+  try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){}
+}
+$('bell').onclick = function(){ X.msgs(); };
+$('tMsgs').onclick = function(){ X.msgs(); };
+$('tPrice').onclick = function(){ X.price(); };
+$('tStock').onclick = function(){ X.stock(); };
+$('tPromo').onclick = function(){ X.promoView(); };
+var meBusy = false;
+function refreshMe(){
+  if (meBusy) return; meBusy = true;
+  api('whoami').then(function(j){
+    if (j && typeof j.test === 'boolean') set('dv_live', j.test ? '0' : '1');
+    if (j && j.grp === 'manage') set('dv_beta', '1');
+    applyBeta();
+    if (j && j.ok) { meInfo = j; refreshBell(); if (isBeta()) { syncPush(); maybePromoPopup(); } } }).catch(function(){}).then(function(){ meBusy = false; });
+}
+function promoHtml(p){ var u = p.until ? p.until.split('-').reverse().slice(0, 2).join('.') : ''; return '<div class="promo"><h3>🔥 ' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (u ? '<p class="meta">בתוקף עד ' + esc(u) + '</p>' : '') + (p.test ? '<p class="meta">🧪 מצב בדיקה – הסוכנים עוד לא רואים</p>' : '') + '</div>'; }
+function promoShareText(p){ var u = p.until ? ' (בתוקף עד ' + p.until.split('-').reverse().slice(0, 2).join('.') + ')' : ''; return '🔥 מבצע דבטק: ' + p.product + '\n' + p.text + u; }
+X.promoView = function(){
+  if (!isStandalone()) return X.install(true);
+  var p = meInfo && meInfo.promo; if (!p) return alert('אין כרגע מבצע פעיל');
+  var r = openOv('🔥 מבצע השבוע', promoHtml(p) + '<div class="btns"><button type="button" id="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" id="shPS">📤 שיתוף מבצע + מפרט</button>' : '') + '</div><button class="send2" type="button" id="prOk">סגירה</button>');
+  $('prOk').onclick = closeOv;
+  $('shP').onclick = function(){ var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
+  if ($('shPS')) $('shPS').onclick = function(){ var b = this, old = b.textContent; b.textContent = '⏳ מכין…'; b.disabled = true;
+    fetch(FILE + encodeURIComponent(p.spec_id)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, p.product + '.pdf'), { type: bl.type || 'application/pdf' }); }); })
+      .then(function(f){ var t = promoShareText(p); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], text: t, title: p.product }); if (navigator.share) return navigator.share({ text: t }); })
+      .catch(function(e){ if (e && e.name === 'AbortError') return; alert('⚠️ לא הצלחתי להכין את המפרט לשיתוף.'); }).then(function(){ b.textContent = old; b.disabled = false; }); };
+};
+function maybePromoPopup(){
+  var p = meInfo && meInfo.promo; if (!p || curScreen !== 'chat' || ov.style.display === 'block') return;
+  if (get('dv_promo_seen') === p.id) return;
+  if (!isStandalone()) { if (get('dv_promo_teased') === p.id) return; set('dv_promo_teased', p.id); return X.install(true); }
+  set('dv_promo_seen', p.id); X.promoView();
+}
+// ---------- install gate (the promo is shown only inside the installed app) ----------
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt = e; var b = $('instBtn'); if (b) { b.style.display = 'block'; } });
+window.addEventListener('appinstalled', function(){ deferredPrompt = null; var r = $('ovB'); if (r && $('instBtn')) r.innerHTML = '<div class="okmsg">✅ האפליקציה הותקנה! פתחו אותה מהאייקון "דבטק" במסך הבית.</div>'; });
+var MENU_SVG = '<svg viewBox="0 0 300 150" width="100%" style="max-width:340px;display:block;margin:8px auto;background:#fff;border-radius:12px;direction:ltr" xmlns="http://www.w3.org/2000/svg" font-family="Arial"><rect x="8" y="8" width="284" height="30" rx="15" fill="#eee"/><text x="80" y="28" font-size="11" text-anchor="middle" fill="#555">yanivdevtec-ai.github.io</text><circle cx="270" cy="23" r="13" fill="#40af49"/><g fill="#fff"><circle cx="270" cy="16" r="2.2"/><circle cx="270" cy="23" r="2.2"/><circle cx="270" cy="30" r="2.2"/></g><text x="250" y="27" font-size="12" fill="#c62828" text-anchor="end">1. לוחצים כאן →</text><rect x="120" y="46" width="172" height="96" rx="8" fill="#fafafa" stroke="#ccc"/><text x="284" y="68" font-size="12" text-anchor="end" fill="#333">כרטיסייה חדשה</text><text x="284" y="90" font-size="12" text-anchor="end" fill="#333">היסטוריה</text><rect x="124" y="98" width="164" height="26" rx="6" fill="#e8f5e9" stroke="#40af49" stroke-width="2"/><text x="284" y="116" font-size="13" font-weight="bold" text-anchor="end" fill="#1b5e20">התקנת אפליקציה</text><text x="112" y="116" font-size="12" fill="#c62828" text-anchor="end">2. בוחרים →</text><text x="284" y="136" font-size="11" text-anchor="end" fill="#777">או: הוספה למסך הבית</text></svg>';
+X.install = function(forPromo){
+  var ua = navigator.userAgent || '', android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+  var inApp = /; wv\)|\bwv\b|Outlook|OutlookMobile|FBAN|FBAV|Instagram|Line\/|GSA\//i.test(ua);
+  var url = location.origin + location.pathname + '?install=1';
+  var intent = 'intent://' + location.host + location.pathname + '?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  var h = (forPromo ? '<div class="promo"><h3>🔥 יש מבצע חדש לסוכנים!</h3><p>את המבצע רואים רק באפליקציה המותקנת בטלפון. מתקינים פעם אחת – ומאז נכנסים מהאייקון "דבטק".</p></div>' : '<p>מתקינים פעם אחת – ומאז נכנסים מהאייקון "דבטק" במסך הבית.</p>') +
+    '<button class="send2" type="button" id="instBtn" style="display:' + (deferredPrompt ? 'block' : 'none') + '">📲 התקנת האפליקציה</button>' +
+    (android && (inApp || !deferredPrompt) ? '<a class="big go" id="chromeBtn" style="text-align:center;margin-top:12px" href="' + esc(intent) + '">🌐 פתח בכרום<small>אם הקישור נפתח בתוך אאוטלוק או אפליקציה אחרת</small></a>' : '') +
+    '<div class="ins" id="manualIns"' + (deferredPrompt ? ' style="display:none"' : '') + '><b>אם חלון ההתקנה לא עולה:</b>' + (ios ? '<ol><li>פותחים את הקישור בספארי</li><li>לוחצים על כפתור השיתוף ⬆️ למטה</li><li>בוחרים "הוסף למסך הבית"</li></ol>' : '<ol><li>פותחים את הקישור בכרום</li><li>לוחצים על שלוש הנקודות ⋮ למעלה</li><li>בוחרים "התקנת אפליקציה" או "הוספה למסך הבית"</li></ol>' + MENU_SVG) + '</div>';
+  var r = openOv('📲 התקנת אפליקציית דבטק', h);
+  var ib = $('instBtn'); ib.onclick = function(){ if (!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(c){ if (c && c.outcome === 'accepted') { r.innerHTML = '<div class="okmsg">✅ מתקין… פתחו את "דבטק" מהמסך הבית.</div>'; } deferredPrompt = null; }); };
+  setTimeout(function(){ var m = $('manualIns'); if (m && !deferredPrompt) m.style.display = 'block'; }, 2500);
+};
+// ---------- collection & bookkeeping entry ----------
+function openCollect(){
+  head('דבטק – אפליקציה', '💰 גבייה והנהלת חשבונות');
+  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  wireX($('panel')); screen('panel'); curScreen = 'collect'; refreshBell(); refreshMe();
+}
+// ---------- start ----------
+function appStart(){
+  refreshMe();
+  setInterval(function(){ if (document.visibilityState === 'visible') refreshMe(); }, 120000);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshMe(); });
+  var q = ''; try { q = new URLSearchParams(location.search); } catch(e){}
+  if (q && q.get('install') === '1' && !isStandalone()) setTimeout(function(){ X.install(true); }, 300);
+  if (location.hash === '#msgs' && curGroup()) setTimeout(X.msgs, 300);
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.open === 'msgs') { refreshMe(); X.msgs(); } });
+}
 // start: saved warehouse/management entry → its screen; agents who already entered → chat as before; otherwise → choose category
 var start = catSaved();
 if (start === 'warehouse' || start === 'manage') openPanel(start);
+else if (start === 'collect') openCollect();
 else if (authed) openChat();
 else openCats();
+appStart();
 })();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=3').catch(function(){});}</script>
 </body>
 </html>
