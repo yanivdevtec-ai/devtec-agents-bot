@@ -117,7 +117,7 @@ header{position:relative}
 .ins ol{margin:6px 0;padding-right:22px;font-size:16px;line-height:1.7}
 /* new features stay hidden for everyone except management until test mode is switched off in n8n */
 body:not(.beta) .nx{display:none!important}
-#sugg{display:none;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:40vh;overflow-y:auto}
+#sugg{display:none;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body:not(.beta) #sugg{display:none!important}
 #sugg button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #222;color:#fff;padding:9px 12px;font-size:16px;font-family:inherit;cursor:pointer}
 #sugg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -499,11 +499,11 @@ function buildPL(j){
   skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); it.w = it.nn.split(' '); it.wa = it.n.split(' '); });
   return skus.concat(out);
 }
-function searchPL(q){
+function searchPL(q, max, noSku){
   var toks = nz(q).split(' ').filter(function(t){ return t; }); if (!toks.length || !PL) return [];
   var res = [];
   for (var i = 0; i < PL.length; i++) {
-    var it = PL[i], sc = 0, miss = 0;
+    var it = PL[i], sc = 0, miss = 0; if (noSku && it.sku) continue;
     // whole word in the product name counts most ("לסטופלקס st" → LASTOFLEX ST first); short tokens must start a word
     for (var k = 0; k < toks.length; k++) { var t = toks[k], pt = ph(t), pre = function(w){ return w.indexOf(t) === 0; };
       if (it.w.indexOf(t) >= 0) sc += 8; else if (it.w.some(pre)) sc += 5; else if (t.length >= 3 && it.nn.indexOf(t) >= 0) sc += 4;
@@ -511,7 +511,7 @@ function searchPL(q){
     if (miss === 0 || (toks.length >= 3 && miss === 1 && sc >= 6)) { if (it.nn.indexOf(toks[0]) === 0) sc += 3; if (it.sku) sc += 1; sc -= it.nn.length / 200; res.push([sc, it]); }
   }
   res.sort(function(a, b){ return b[0] - a[0]; });
-  return res.slice(0, 8).map(function(r){ return r[1]; });
+  return res.slice(0, max || 8).map(function(r){ return r[1]; });
 }
 // two linked fields: SKU + product/description. Typing in either suggests; picking fills both. Always a "write it myself" option.
 function acWidget(root, opt){
@@ -520,7 +520,7 @@ function acWidget(root, opt){
   var st = { sku: '', desc: '', f: '', picked: false };
   function show(q, from){
     if (!PL) { loadProducts(function(){ show(q, from); }); return; }
-    var r = q.trim().length >= 2 ? searchPL(q) : [];
+    var r = q.trim().length >= 2 ? searchPL(q, 10, opt.noSku) : [];
     if (!q.trim()) { list.style.display = 'none'; return; }
     var h = r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b>' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
     h += '<button type="button" class="free">✍️ לא מצאתי – אכתוב בעצמי</button>';
@@ -586,7 +586,7 @@ X.price = function(){
     '<div id="pQl"></div><div class="fr" data-nomic><input id="pQ" inputmode="decimal" placeholder="כמות"></div>' + btnGroup('pU', [['חודשי','בחודש'],['להזמנה','להזמנה']]) +
     field('מחיר נדרש', 'pP', { ph: 'למשל: 18 ₪ לשפופרת', nomic: true }) + field('הערה (לא חובה)', 'pN', { area: true, ph: 'מתחרה, פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
   $('pA').value = get('dv_agent') || '';
-  var ac = acWidget(r), u = radio(r, 'pU'), mode = 'market';
+  var ac = acWidget(r, { noSku: true }), u = radio(r, 'pU'), mode = 'market';
   var ms = r.querySelectorAll('#pM button');
   function setMode(m){ mode = m; for (var i = 0; i < ms.length; i++) ms[i].classList.toggle('on', ms[i].getAttribute('data-v') === m); $('pCw').style.display = m === 'customer' ? 'block' : 'none'; $('pQl').innerHTML = '<label class="fl">' + (m === 'customer' ? 'כמות מוערכת ללקוח' : 'כמות מוערכת בשוק') + '</label>'; }
   for (var i = 0; i < ms.length; i++) ms[i].onclick = function(){ setMode(this.getAttribute('data-v')); };
@@ -742,7 +742,7 @@ function hideSugg(){ sugg.style.display = 'none'; sugg.innerHTML = ''; }
 function chatSugg(){
   var q = inp.value; if (!isBeta() || !authed || q.trim().length < 2 || /^\d{1,2}$/.test(q.trim())) return hideSugg();
   if (!PL) return loadProducts(function(){ chatSugg(); });
-  var seen = {}, r = searchPL(q).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 5);
+  var seen = {}, r = searchPL(q, 40, true).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 15);
   if (!r.length) return hideSugg();
   sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
   sugg.style.display = 'block';
