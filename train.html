@@ -475,17 +475,25 @@ V.exam = function(){
   var me = S.me || {};
   var h = '<div class="card"><h4>איך זה עובד?</h4><p style="font-size:16px">59 שאלות אמריקאיות (49 מוצרים + 10 בנייה). אפשר להיעזר בחומר. אין הגבלת זמן.</p><p style="font-size:16px">ציון <b>90 ומעלה</b> = עברתם. מתחת ל-90 תקבלו את הציון ותתקנו <b>רק את השאלות שטעיתם בהן</b> – כל שאלה כזו תוחלף בשאלה מקבילה על אותו נושא. ממשיכים כך עד 90.</p></div>';
   if (me.passed) h += '<div class="card" style="border-color:#40af49"><div class="confetti">🎓</div><p style="text-align:center">עברת! ציון ' + esc(me.best) + '</p></div>';
-  else if (me.open) h += '<button class="big go" id="exGo">▶️ להמשיך את המבחן' + '<small>' + (me.round > 1 ? 'סבב תיקון ' + me.round + ' · ' + me.openCount + ' שאלות לתיקון' : 'מבחן פתוח') + '</small></button>';
+  else if (me.open) h += '<button class="big go" id="exGo">▶️ להמשיך מאיפה שעצרתי' + '<small>' + (me.round > 1 ? 'סבב תיקון ' + me.round + ' · ' + me.openCount + ' שאלות לתיקון' : 'מבחן פתוח') + '</small></button>';
   else h += '<button class="big go" id="exGo">▶️ להתחיל מבחן<small>מומלץ אחרי שסיימתם את הפרקים והמוצרים</small></button>';
   main.innerHTML = h;
-  if ($('exGo')) $('exGo').onclick = function(){ this.disabled = true; this.innerHTML = '⏳ מכין שאלות…'; api('exam_start', {}).then(function(j){ if (!j.ok) { toast(j.msg || 'שגיאה'); V.exam(); return; } if (j.passed) { refreshMe().then(V.exam); return; } EX = { qs: j.questions, i: 0, ans: loadAns(j), round: j.round, total: j.total, last: j.lastScore }; examQ(); }).catch(function(){ toast('⚠️ אין חיבור'); V.exam(); }); };
+  if ($('exGo')) $('exGo').onclick = function(){ this.disabled = true; this.innerHTML = '⏳ מכין שאלות…'; api('exam_start', {}).then(function(j){ if (j.ok && S.me && !j.passed) S.me.open = true; if (!j.ok) { toast(j.msg || 'שגיאה'); V.exam(); return; } if (j.passed) { refreshMe().then(V.exam); return; } EX = { qs: j.questions, i: 0, ans: loadAns(j), round: j.round, total: j.total, last: j.lastScore }; EX.i = resumeAt(); examQ(); }).catch(function(){ toast('⚠️ אין חיבור'); V.exam(); }); };
 };
 function ansKey(j){ return 'tr_ans_r' + (j.round || 1); }
 function loadAns(j){ EX_KEY = ansKey(j); try { return JSON.parse(get(EX_KEY) || '{}') || {}; } catch(e){ return {}; } }
 var EX_KEY = '';
+// where to reopen the exam: the question the trainee was on, otherwise the first one without an answer
+function resumeAt(){
+  var n = EX.qs.length, saved = parseInt(get(EX_KEY + '_pos') || '', 10);
+  if (saved >= 0 && saved < n) return saved;
+  var f = EX.qs.findIndex(function(x){ return EX.ans[x.slot] === undefined; });
+  return f >= 0 ? f : 0;
+}
 function examQ(){
   window.onbeforeunload = function(){ return 'המבחן נשמר במכשיר, אפשר לחזור אליו.'; };
   var q = EX.qs[EX.i], n = EX.qs.length, answered = Object.keys(EX.ans).length;
+  set(EX_KEY + '_pos', String(EX.i));
   head('📝 ' + (EX.round > 1 ? 'סבב תיקון ' + EX.round : 'המבחן'), answered + ' מתוך ' + n + ' נענו', function(){ go('home'); });
   var h = '<div class="bar"><i style="width:' + Math.round(answered/n*100) + '%"></i></div>';
   if (EX.round > 1) h += '<p class="note">בסבב הזה רק השאלות שצריך לתקן – כל אחת היא שאלה חדשה על אותו נושא.</p>';
@@ -493,9 +501,11 @@ function examQ(){
     q.options.map(function(o, k){ return '<button class="opt' + (EX.ans[q.slot] === k ? ' sel' : '') + '" data-k="' + k + '">' + ['א','ב','ג','ד','ה'][k] + '. ' + esc(o) + '</button>'; }).join('') + '</div>';
   h += '<div class="row"><button class="btn ghost" id="qp"' + (EX.i ? '' : ' disabled') + '>→ הקודמת</button><button class="btn ghost" id="qn" style="margin-right:auto"' + (EX.i < n-1 ? '' : ' disabled') + '>הבאה ←</button></div>';
   h += '<details style="margin-top:12px"><summary class="note">מעבר לשאלה</summary><div class="grid">' + EX.qs.map(function(x, k){ return '<button data-j="' + k + '" class="' + (EX.ans[x.slot] !== undefined ? 'a' : '') + (k === EX.i ? ' cur' : '') + '">' + (k+1) + '</button>'; }).join('') + '</div></details>';
+  h += '<button class="btn ghost full" id="toMat">📚 לחומר הלימוד – המקום במבחן נשמר</button>';
   h += '<button class="btn full" id="sub">' + (answered < n ? 'הגשה (' + (n-answered) + ' בלי תשובה)' : '✅ הגשה וקבלת ציון') + '</button>';
   main.innerHTML = h;
   var os = main.querySelectorAll('.opt'); for (var i=0;i<os.length;i++) os[i].onclick = function(){ EX.ans[q.slot] = +this.getAttribute('data-k'); set(EX_KEY, JSON.stringify(EX.ans)); if (EX.i < n-1) { EX.i++; } examQ(); window.scrollTo(0,0); };
+  $('toMat').onclick = function(){ go('products'); };
   $('qp').onclick = function(){ EX.i--; examQ(); };
   $('qn').onclick = function(){ EX.i++; examQ(); };
   var gs = main.querySelectorAll('.grid button'); for (var k=0;k<gs.length;k++) gs[k].onclick = function(){ EX.i = +this.getAttribute('data-j'); examQ(); };
@@ -507,7 +517,7 @@ function examQ(){
     api('exam_submit', { answers: EX.ans, force: true }).then(function(j){
       stopExamGuard();
       if (!j.ok) { toast(j.msg || 'שגיאה'); examQ(); return; }
-      set(EX_KEY, '');
+      set(EX_KEY, ''); set(EX_KEY + '_pos', '');
       if (j.passed) return examPass(j);
       examFail(j);
     }).catch(function(){ toast('⚠️ אין חיבור – התשובות שמורות, נסו שוב'); examQ(); });
