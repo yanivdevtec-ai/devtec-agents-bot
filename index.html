@@ -118,7 +118,7 @@ header{position:relative}
 .ins ol{margin:6px 0;padding-right:22px;font-size:16px;line-height:1.7}
 /* new features stay hidden for everyone except management until test mode is switched off in n8n */
 body:not(.beta) .nx{display:none!important}
-#sugg{display:none;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#sugg{display:none;flex:0 1 auto;min-height:0;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:45vh;max-height:40dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body:not(.beta) #sugg{display:none!important}
 #sugg button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #222;color:#fff;padding:9px 12px;font-size:16px;font-family:inherit;cursor:pointer}
 #sugg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -874,10 +874,13 @@ function chatSugg(){
   var seen = {}, r = searchPL(q, 60, !skuQ).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = it.sku ? (it.prod ? nz(it.prod) : 'n:' + nz(it.name)) : nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 15);
   if (!r.length) return hideSugg();
   sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b dir="ltr">' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sku ? (it.prod ? '' : '<small>אין עדיין קבצים בבוט</small>') : (it.sub ? '<small>' + esc(it.sub) + '</small>' : '')) + '</button>'; }).join('');
-  sugg.style.display = 'block';
+  sugg.style.display = 'block'; fitSugg();
   var bs = sugg.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; hideSugg(); send(it.sku ? (it.prod || it.sku) : it.name); };
   msgs.scrollTop = msgs.scrollHeight;
 }
+// keep the suggestion list inside the space above the keyboard (6.12.2026: long SKU lists slid under the keyboard)
+function fitSugg(){ var vv = window.visualViewport, h = vv ? vv.height : window.innerHeight, f = document.querySelector('footer'), fh = f ? f.offsetHeight : 60; sugg.style.maxHeight = Math.max(110, Math.floor(h * 0.55) - fh) + 'px'; }
+if (window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if (sugg.style.display === 'block') { fitSugg(); msgs.scrollTop = msgs.scrollHeight; } });
 inp.addEventListener('input', chatSugg);
 inp.addEventListener('focus', function(){ if (authed) document.body.classList.add('kbd'); chatSugg(); setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 400); });
 inp.addEventListener('blur', function(){ setTimeout(function(){ if (document.activeElement !== inp) { document.body.classList.remove('kbd'); hideSugg(); } }, 250); });
