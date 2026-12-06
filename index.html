@@ -813,13 +813,19 @@ function promoShareText(p){ var u = p.until ? ' (בתוקף עד ' + p.until.spl
 X.promoView = function(){
   if (!isStandalone()) return X.install(true);
   var p = meInfo && meInfo.promo; if (!p) return alert('אין כרגע מבצע פעיל');
-  var r = openOv('🔥 מבצע השבוע', promoHtml(p) + '<div class="btns"><button type="button" id="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" id="shPS">📤 שיתוף מבצע + מפרט</button>' : '') + '</div><button class="send2" type="button" id="prOk">סגירה</button>');
+  var r = openOv('🔥 מבצע השבוע', promoHtml(p) + '<div class="btns"><button type="button" id="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" id="shPS">📤 שיתוף מבצע + מפרט (2 שלבים)</button>' : '') + '</div><button class="send2" type="button" id="prOk">סגירה</button>');
   $('prOk').onclick = closeOv;
   $('shP').onclick = function(){ var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
-  if ($('shPS')) $('shPS').onclick = function(){ var b = this, old = b.textContent; b.textContent = '⏳ מכין…'; b.disabled = true;
-    fetch(FILE + encodeURIComponent(p.spec_id)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, p.product + '.pdf'), { type: bl.type || 'application/pdf' }); }); })
-      .then(function(f){ var t = promoShareText(p); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], text: t, title: p.product }); if (navigator.share) return navigator.share({ text: t }); })
-      .catch(function(e){ if (e && e.name === 'AbortError') return; alert('⚠️ לא הצלחתי להכין את המפרט לשיתוף.'); }).then(function(){ b.textContent = old; b.disabled = false; }); };
+  // WhatsApp drops the text when a file is shared with it → two steps: text first, then the spec (same chat)
+  if ($('shPS')) $('shPS').onclick = function(){ var b = this, t = promoShareText(p);
+    var fileP = fetch(FILE + encodeURIComponent(p.spec_id)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, p.product + '.pdf'), { type: bl.type || 'application/pdf' }); }); });
+    fileP.catch(function(){});
+    function step2(){ b.outerHTML = '<button type="button" id="shPS2" style="background:#40af49;color:#fff;font-weight:bold">📄 שלב 2: שליחת המפרט לאותו צ\'אט</button>';
+      $('shPS2').onclick = function(){ var b2 = this, old = b2.textContent; b2.textContent = '⏳ מכין…'; b2.disabled = true;
+        fileP.then(function(f){ if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: p.product }); location.href = FILE + encodeURIComponent(p.spec_id); })
+          .catch(function(e){ if (e && e.name === 'AbortError') return; alert('⚠️ לא הצלחתי להכין את המפרט לשיתוף.'); }).then(function(){ b2.textContent = old; b2.disabled = false; }); }; }
+    if (navigator.share) navigator.share({ text: t }).then(step2).catch(function(e){ if (!e || e.name !== 'AbortError') step2(); });
+    else { step2(); location.href = 'https://wa.me/?text=' + encodeURIComponent(t); } };
 };
 function maybePromoPopup(){
   var p = meInfo && meInfo.promo; if (!p || curScreen !== 'chat' || ov.style.display === 'block') return;
