@@ -508,7 +508,7 @@ function ph(s){ return nz(s).replace(/[אהויע\s]/g, '').replace(/(.)\1+/g, '
 function buildPL(j){
   var out = [], byName = {};
   (j && j.prods || []).forEach(function(p){ var it = { sku: '', name: p.p, sub: p.d || '', f: p.f || '', key: p.p + ' ' + (p.a || '') }; byName[nz(p.p)] = it; out.push(it); });
-  var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
+  var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, prod: s.p || '', name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
   skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); it.w = it.nn.split(' '); it.wa = it.n.split(' '); });
   return skus.concat(out);
 }
@@ -869,11 +869,13 @@ function hideSugg(){ sugg.style.display = 'none'; sugg.innerHTML = ''; }
 function chatSugg(){
   var q = inp.value; if (!isBeta() || !authed || q.trim().length < 2 || /^\d{1,2}$/.test(q.trim())) return hideSugg();
   if (!PL) return loadProducts(function(){ chatSugg(); });
-  var seen = {}, r = searchPL(q, 40, true).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 15);
+  // SKU typed (letter-digit mix or dash): also match SKUs, one row per product; tapping sends the product (or the SKU when it has no files yet) – 6.12.2026
+  var skuQ = /[a-z].*[\d-]|[\d].*[a-z]|-/i.test(q.trim());
+  var seen = {}, r = searchPL(q, 60, !skuQ).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = it.sku ? (it.prod ? nz(it.prod) : 'n:' + nz(it.name)) : nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 15);
   if (!r.length) return hideSugg();
-  sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
+  sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b dir="ltr">' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sku ? (it.prod ? '' : '<small>אין עדיין קבצים בבוט</small>') : (it.sub ? '<small>' + esc(it.sub) + '</small>' : '')) + '</button>'; }).join('');
   sugg.style.display = 'block';
-  var bs = sugg.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; hideSugg(); send(it.name); };
+  var bs = sugg.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; hideSugg(); send(it.sku ? (it.prod || it.sku) : it.name); };
   msgs.scrollTop = msgs.scrollHeight;
 }
 inp.addEventListener('input', chatSugg);
