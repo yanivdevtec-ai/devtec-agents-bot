@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!-- Devtec training screen. Logic, trainee codes, questions and grading live in n8n workflow "דבטק – הכשרה: לימוד ומבחן" (webhooks devtec-train-api, devtec-train-content). Content = Drive sheet "קטלוג הכשרה – בניין ואיטום". -->
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" type="image/png" href="icon-192-v2.png">
+<link rel="apple-touch-icon" href="icon-192-v2.png">
+<meta name="theme-color" content="#000000">
+<title>דבטק – הכשרה</title>
+<meta name="description" content="הכשרת סוכנים חדשים – בניין ואיטום">
+<meta property="og:title" content="דבטק – הכשרת סוכנים">
+<meta property="og:description" content="לימוד, תרגול ומבחן – בניין ואיטום">
+<meta property="og:image" content="https://yanivdevtec-ai.github.io/devtec-agents-bot/icon-512-v2.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0d0d0d;color:#f2f2f2;font-family:Heebo,Assistant,Arial,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:20;background:#000;border-bottom:3px solid #40af49;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;text-align:center}
+.logo{display:block;margin:0 auto 4px;width:150px;height:30px;border-radius:7px;background:#fff url("https://devtec.co.il/wp-content/uploads/2016/06/logo-%D7%94%D7%98%D7%95%D7%91.png") center/140px auto no-repeat}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;font-size:14px;color:#9be3a0}
+#back{display:none;position:absolute;right:8px;bottom:8px;background:#161616;color:#fff;border:1px solid #40af49;border-radius:14px;padding:5px 10px;font-size:14px;font-family:inherit}
+#out{position:absolute;left:8px;bottom:8px;display:none;background:#161616;color:#9be3a0;border:1px solid #40af49;border-radius:14px;padding:5px 10px;font-size:13px;font-family:inherit}
+main{flex:1;padding:14px 14px calc(80px + env(safe-area-inset-bottom))}
+h2{font-size:21px;margin:6px 0 12px}
+h3{font-size:18px;margin:16px 0 8px;color:#9be3a0}
+p,li{font-size:17px;line-height:1.65}
+.big{display:block;width:100%;margin:0 0 12px;padding:16px 14px;border:2px solid #40af49;border-radius:14px;background:#161616;color:#fff;font-size:19px;font-weight:700;font-family:inherit;text-align:right;cursor:pointer;text-decoration:none}
+.big small{display:block;margin-top:4px;font-size:14px;font-weight:400;color:#9be3a0}
+.big.go{background:#40af49}.big.go small{color:#eaffea}
+.big.dim{opacity:.55}
+input,select,textarea{font-family:inherit}
+.code{display:block;width:100%;margin:6px 0 12px;background:#161616;color:#fff;border:3px solid #40af49;border-radius:14px;padding:14px;font-size:24px;text-align:center;letter-spacing:6px;outline:none}
+.txt{display:block;width:100%;margin:6px 0 12px;background:#161616;color:#fff;border:1px solid #40af49;border-radius:12px;padding:12px;font-size:18px;outline:none}
+.err{color:#ff8a80;font-weight:700;text-align:center;min-height:22px}
+.note{color:#bdbdbd;font-size:15px;text-align:center}
+.card{border:1px solid #2c2c2c;border-radius:14px;background:#161616;padding:14px;margin:0 0 12px}
+.card h4{margin:0 0 6px;font-size:18px}
+.card .k{color:#9be3a0;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:0 0 auto;border:1px solid #40af49;background:#161616;color:#fff;border-radius:18px;padding:9px 13px;font-size:15px;font-family:inherit;cursor:pointer}
+.chip.on{background:#40af49;font-weight:700}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.btn{display:inline-block;border:0;border-radius:12px;background:#40af49;color:#fff;padding:12px 16px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;text-decoration:none}
+.btn.ghost{background:#161616;border:1px solid #40af49}
+.btn.full{display:block;width:100%;text-align:center;margin-top:12px}
+.btn:disabled{opacity:.5}
+/* dashboard */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.stat{background:#161616;border:1px solid #2c2c2c;border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:24px;color:#5ed266}
+.stat span{font-size:13px;color:#bdbdbd}
+.bar{height:8px;border-radius:6px;background:#262626;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#40af49;width:0;transition:width .4s}
+/* tabs */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#000;border-top:2px solid #40af49;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav .in{max-width:720px;margin:0 auto;display:flex;justify-content:space-around}
+nav button{flex:1;background:none;border:0;color:#bdbdbd;font-family:inherit;font-size:12px;padding:4px 2px;cursor:pointer}
+nav button b{display:block;font-size:22px}
+nav button.on{color:#5ed266;font-weight:700}
+/* lessons */
+.lesson p{margin:8px 0}
+.dia{background:#f3f6f2;border-radius:12px;padding:4px;margin:10px 0}
+.dia svg{display:block;width:100%;height:auto}
+.dia text{font-family:Arial,sans-serif;fill:#14263d}
+.dia .label{font-size:16px;font-weight:700}.dia .micro{font-size:13px}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ctrl button{border:1px solid #40af49;background:#161616;color:#fff;border-radius:14px;padding:8px 11px;font-size:14px;font-family:inherit;cursor:pointer}
+.ctrl button[aria-pressed=true]{background:#40af49;font-weight:700}
+.explain{background:#0f2a12;border:1px solid #2e6b33;border-radius:12px;padding:10px 12px;margin:8px 0}
+.explain h4{margin:0 0 4px;color:#9be3a0}
+.remember{border-right:4px solid #ffd54f;background:#2a2410;padding:10px 12px;border-radius:8px;margin:12px 0;font-size:16px}
+.tf{border:1px solid #2c2c2c;border-radius:12px;padding:10px 12px;margin:8px 0;background:#141414}
+.tf .q{font-size:16px;margin-bottom:8px}
+.tf .a{display:flex;gap:8px}
+.tf .a button{flex:1;border:1px solid #40af49;background:#161616;color:#fff;border-radius:10px;padding:9px;font-size:16px;font-family:inherit;cursor:pointer}
+.tf .fb{margin-top:8px;font-size:15px;display:none}
+.tf.right{border-color:#40af49}.tf.wrong{border-color:#e53935}
+.tf.right .fb,.tf.wrong .fb{display:block}
+.done{background:#40af49!important;color:#fff!important}
+/* products */
+.pc{border:1px solid #2c2c2c;border-radius:14px;background:#161616;margin:0 0 10px;overflow:hidden}
+.pc summary{list-style:none;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pc summary::-webkit-details-marker{display:none}
+.pc summary b{font-size:17px}
+.pc summary small{display:block;color:#9be3a0;font-size:13px;font-weight:400}
+.pc .seen{font-size:18px}
+.pc .bd{padding:0 14px 14px}
+.pc .bd p{margin:6px 0;font-size:16px}
+.pc .bd .lim{color:#ffab91}
+.pc .bd .dv{background:#2a2410;border-right:4px solid #ffd54f;padding:8px;border-radius:8px}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;background:#333;color:#fff}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp .col{background:#161616;border:1px solid #2c2c2c;border-radius:12px;padding:10px;font-size:14px}
+.cmp .col h4{margin:0 0 6px;font-size:16px;color:#5ed266}
+.cmp .col p{font-size:14px;margin:6px 0}
+/* flashcards */
+.flash{perspective:1000px;margin:10px 0}
+.fc{position:relative;height:230px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.fc.flip{transform:rotateY(180deg)}
+.fc .f,.fc .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.fc .f{background:#163a1a;border:2px solid #40af49}
+.fc .f b{font-size:28px}
+.fc .b{background:#161616;border:2px solid #40af49;transform:rotateY(180deg);font-size:17px;line-height:1.6}
+.fc .b small{display:block;margin-top:8px;color:#ffab91;font-size:14px}
+/* practice + exam */
+.qbox{background:#161616;border:1px solid #2c2c2c;border-radius:14px;padding:14px;margin:10px 0}
+.qbox .topic{font-size:13px;color:#9be3a0;margin-bottom:6px}
+.qbox .qt{font-size:19px;font-weight:700;line-height:1.55;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:right;margin:8px 0;padding:13px 12px;border:1px solid #3a3a3a;border-radius:12px;background:#101010;color:#fff;font-size:16px;line-height:1.5;font-family:inherit;cursor:pointer}
+.opt.sel{border:2px solid #40af49;background:#0f2a12}
+.opt.ok{border:2px solid #40af49;background:#0f2a12}
+.opt.no{border:2px solid #e53935;background:#2a0f0f}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:10px 0}
+.grid button{min-height:38px;border:1px solid #333;border-radius:7px;background:#141414;color:#bbb;font-size:13px;font-family:inherit}
+.grid button.a{background:#0f2a12;color:#9be3a0;border-color:#2e6b33}
+.grid button.cur{border:2px solid #40af49;color:#fff}
+.score{font-size:54px;font-weight:800;text-align:center;margin:6px 0}
+.score.pass{color:#5ed266}.score.fail{color:#ffb74d}
+.rv{border-top:1px solid #2c2c2c;padding:10px 0}
+.rv .c{color:#9be3a0}.rv .w{color:#ff8a80}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#40af49;color:#fff;padding:10px 18px;border-radius:20px;font-weight:700;z-index:60;display:none}
+.vid{display:block;margin:0 0 10px}
+.vid iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.tl{width:100%;border-collapse:collapse;font-size:14px}
+.tl td,.tl th{border-bottom:1px solid #2c2c2c;padding:8px 4px;text-align:right}
+.tl th{color:#9be3a0}
+.confetti{font-size:60px;text-align:center;animation:pop .8s ease}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><button id="back">→ חזרה</button><button id="out">יציאה</button><span class="logo"></span><h1 id="ttl">דבטק – הכשרה</h1><p id="sub">בניין ואיטום</p></header>
+<main id="main"></main>
+</div>
+<nav id="nav" style="display:none"><div class="in">
+<button data-t="home"><b>🏠</b>בית</button>
+<button data-t="learn"><b>📘</b>לימוד</button>
+<button data-t="products"><b>🧴</b>מוצרים</button>
+<button data-t="practice"><b>🎯</b>תרגול</button>
+<button data-t="exam"><b>📝</b>מבחן</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+'use strict';
+var API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-train-api';
+var CONTENT = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-train-content';
+var APP = 'index.html';
+var mem = {};
+function get(k){ try { return localStorage.getItem(k); } catch(e){ return mem[k] || null; } }
+function set(k,v){ try { localStorage.setItem(k,v); } catch(e){ mem[k]=v; } }
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+var main = $('main');
+var sid = get('dv_sid') || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2,8)); set('dv_sid', sid);
+var S = { ticket: get('tr_ticket') || '', role: get('tr_role') || '', me: null, content: null, local: {} };
+try { S.local = JSON.parse(get('tr_local') || '{}') || {}; } catch(e){ S.local = {}; }
+S.local.chapters = S.local.chapters || []; S.local.products = S.local.products || [];
+function saveLocal(){ set('tr_local', JSON.stringify(S.local)); }
+function toast(t){ var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.display = 'none'; }, 2200); }
+function api(action, data){
+  var b = data || {}; b.action = action; b.ticket = S.ticket; b.sid = sid;
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; if (j && j.relogin) { logout(true); } return j || {}; });
+}
+function loadContent(){
+  if (S.content) return Promise.resolve(S.content);
+  var cached = null; try { cached = JSON.parse(get('tr_content') || 'null'); } catch(e){}
+  var p = fetch(CONTENT).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; if (j && j.products) { S.content = j; set('tr_content', JSON.stringify(j)); } return S.content || cached; })
+    .catch(function(){ S.content = cached; return cached; });
+  if (cached) { S.content = cached; p.then(function(){}); return Promise.resolve(cached); }
+  return p;
+}
+function head(t, s, back){ $('ttl').textContent = t; $('sub').textContent = s || ''; $('back').style.display = back ? 'block' : 'none'; $('back').onclick = back || null; }
+function tab(t){ var bs = document.querySelectorAll('nav button'); for (var i=0;i<bs.length;i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-t') === t); }
+function go(t){ stopExamGuard(); window.scrollTo(0,0); tab(t); (V[t] || V.home)(); }
+var bs0 = document.querySelectorAll('nav button'); for (var i0=0;i0<bs0.length;i0++) bs0[i0].onclick = function(){ go(this.getAttribute('data-t')); };
+$('out').onclick = function(){ if (confirm('לצאת מההכשרה במכשיר הזה?')) logout(); };
+function logout(silent){ S.ticket=''; S.role=''; S.me=null; set('tr_ticket',''); set('tr_role',''); if (!silent) toast('יצאת'); login(); }
+function syncProgress(extra){
+  if (S.role !== 'trainee') return;
+  var p = extra || {}; p.chapters = S.local.chapters; p.products = S.local.products;
+  api('progress', { progress: p }).then(function(j){ if (j.ok && S.me) S.me.progress = j.progress; }).catch(function(){});
+}
+
+// ============ LOGIN ============
+function login(){
+  $('nav').style.display = 'none'; $('out').style.display = 'none';
+  head('דבטק – הכשרה', 'סוכנים חדשים · בניין ואיטום');
+  main.innerHTML = '<h2 style="text-align:center">🎓 ברוכים הבאים להכשרה</h2>' +
+    '<p class="note">הקלידו את קוד ההכשרה שקיבלתם מיניב</p>' +
+    '<input id="code" class="code" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">' +
+    '<div class="err" id="err"></div><button class="big go" id="go" style="text-align:center">כניסה</button>' +
+    '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  var busy = false;
+  function doIt(){
+    var c = $('code').value.replace(/\s/g,''); if (!c || busy) return; busy = true; $('err').textContent = 'בודק…';
+    api('login', { code: c }).then(function(j){
+      busy = false;
+      if (!j.ok) { $('err').textContent = j.msg || '❌ קוד שגוי'; $('code').value = ''; return; }
+      S.ticket = j.ticket; S.role = j.role; set('tr_ticket', j.ticket); set('tr_role', j.role);
+      if (j.agentToken) { set('dv_tok', j.agentToken); set('dv_ok', '1'); }
+      if (j.role === 'manage') { set('dv_ticket', j.ticket); }
+      S.me = j.me; start();
+    }).catch(function(){ busy = false; $('err').textContent = '⚠️ אין חיבור כרגע'; });
+  }
+  $('go').onclick = doIt; $('code').addEventListener('keydown', function(e){ if (e.key === 'Enter') doIt(); });
+  setTimeout(function(){ try { $('code').focus(); } catch(e){} }, 80);
+}
+function start(){
+  $('out').style.display = 'block';
+  if (S.role === 'manage') { $('nav').style.display = 'none'; V.manage(); return; }
+  $('nav').style.display = 'block';
+  loadContent();
+  if (S.me && S.me.progress) {
+    S.local.chapters = Array.from(new Set(S.local.chapters.concat(S.me.progress.chapters || [])));
+    S.local.products = Array.from(new Set(S.local.products.concat(S.me.progress.products || []))); saveLocal();
+  }
+  go('home');
+}
+
+// ============ CHAPTERS ============
+var CH = [
+ { id:'c1', t:'חלקי הבניין', ico:'🏢', dia:'building',
+   body:'<p><b>שלד</b> הוא המערכת הנושאת: יסודות, עמודים, קורות, תקרות וקירות נושאים. הוא מעביר את העומסים לקרקע. <b>מחיצה</b> מחלקת חללים, ו<b>קיר מילואה</b> סוגר את המרווחים בשלד. לא כל קיר הוא קיר נושא.</p><p><b>מעטפת</b> מפרידה בין פנים לחוץ: קירות חוץ, פתחים וגג. יש בה שכבות עם תפקידים שונים: בידוד, איטום, חיפוי וחיבורים.</p><p><b>תשתית</b>: בשיחה על חומר, זה המשטח שעליו מיישמים (בטון, בלוק, אלומיניום, ציפוי קיים). בשיחה על אתר זה גם מים, חשמל וביוב.</p>',
+   remember:'"מה שמחזיק את הבניין", "מה שסוגר אותו" ו"מה שרואים מבחוץ" אינם בהכרח אותה שכבה.',
+   tf:[['כל קיר בבניין הוא קיר נושא.',false,'לא. מחיצות וקירות מילואה אינם חלק מהשלד הנושא.'],['חומר שנדבק טוב לבטון נקי מתאים בהכרח גם לבטון צבוע.',false,'לא. תמיד בודקים מה התשתית בפועל: צבע, אבק או ציפוי ישן משנים את ההתאמה.'],['המעטפת כוללת קירות חוץ, פתחים וגג.',true,'נכון.']] },
+ { id:'c2', t:'שלבי העבודה', ico:'🏗️', dia:'stages',
+   body:'<p>סדר עקרוני: חפירה ודיפון → יסודות וחלקים תת-קרקעיים → שלד → קירות ופתחים → מעטפת וגג → גמר. השלבים <b>חופפים</b> בין קומות ואזורים.</p><p><b>דיפון</b> תומך בדפנות החפירה. <b>רפסודה</b> היא סוג של יסוד. בהפסקת יציקה מתקינים <b>עצר מים</b> לפני היציקה; הזרקה היא טיפול מאוחר בדליפה.</p><p>בפתחים מפרידים בין קיבוע המסגרת, מילוי החלל, איטום החיבור וגמר. לפני ריצוף אפשר לשלב שכבה אקוסטית.</p>',
+   remember:'"אנחנו בשלד" – תשאלו באיזה אזור ובאיזו קומה. ייתכן שבקומות התחתונות כבר עובדים על מעטפת.',
+   tf:[['עצר מים כמו BentoSwell מותקן אחרי שהבטון התייבש.',false,'לא. מתקינים לפני היציקה ומגינים עליו ממים עד היציקה.'],['כל האתר נמצא תמיד באותו שלב בנייה.',false,'לא. עבודות חופפות בין קומות ואזורים.'],['איטום אינו מחליף את התפקיד ההנדסי של היסוד.',true,'נכון.']] },
+ { id:'c3', t:'בנייה קונבנציונלית', ico:'🧱', dia:'conv',
+   body:'<p>בדוגמה: <b>שלד בטון מזוין</b> נושא את המבנה, ו<b>קירות בלוקים</b> סוגרים ומחלקים. אחר כך מבוצעות מערכות הגמר והמעטפת.</p><p>המפגש בין עמוד בטון לקיר בלוקים חשוב לאיטום, לגמר ולבידוד. בידוד הקיר בלבד בלי אזורי הבטון משאיר <b>גשר תרמי</b>.</p><p>סביב חלון: קצף ממלא, אבל איטום התפר נעשה בחומר שמתאים לתנועה ולחשיפה.</p>',
+   remember:'איפה כדאי להסתכל? במפגשי בטון-בלוק, סביב פתחים ובקצות תקרות.',
+   tf:[['קצף פוליאוריטני סביב חלון הוא גם איטום התפר החיצוני.',false,'לא. הקצף ממלא ומבודד; התפר החשוף צריך חומר איטום מתאים.'],['בנייה קונבנציונלית קובעת לבדה את סוג חיפוי האבן.',false,'לא. שיטת השלד אינה קובעת את שיטת החיפוי.']] },
+ { id:'c4', t:'ברנוביץ', ico:'🪨', dia:'bern',
+   body:'<p>בשיטת <b>ברנוביץ</b> מסדרים את אבני החיפוי בתבנית ויוצקים אותן יחד עם קיר החוץ באתר.</p><p>גם אז נשארות שאלות של בידוד, פתחים, מפגשים ותפרי תנועה – המעטפת לא אטומה ומבודדת "אוטומטית".</p><p><b>בנייה טרומית</b> היא ייצור רכיבים מראש והרכבה באתר – זה לא ברנוביץ.</p>',
+   remember:'בברנוביץ החיפוי משתלב בזמן יציקת קיר החוץ.',
+   tf:[['ברנוביץ הוא שם אחר לבנייה טרומית.',false,'לא. בברנוביץ הקיר נוצק באתר עם האבן.'],['בבניין ברנוביץ עדיין צריך לטפל בפתחים ובתפרים.',true,'נכון.']] },
+ { id:'c5', t:'שיטות חיפוי', ico:'🧩', dia:'clad',
+   body:'<p><b>קיבוע יבש</b>: האבן מחוברת מכנית לקיר הרקע ונשאר חלל. "יבש" לא אומר "אטום למים".</p><p><b>קיבוע רטוב</b>: עיגון מכני וגם מילוי מלט או בטון בין האבן לקיר.</p><p><b>הדבקה</b> (לעיתים עם קיבוע מכני): ההתאמה תלויה באבן, בתשתית ובפרט.</p>',
+   remember:'לפני שמציעים מוצר – מבררים מה מערכת החיפוי ואיפה בדיוק החומר נכנס.',
+   tf:[['בקיבוע יבש החיפוי אטום למים כי אין בו מלט.',false,'לא. "יבש" מתאר את שיטת החיבור בלבד.'],['בקיבוע רטוב יש מילוי בין האבן לקיר הרקע.',true,'נכון.']] },
+ { id:'c6', t:'איטום, בידוד וחיבורים', ico:'💧', dia:'roles',
+   body:'<p><b>איטום</b> – מעבר מים. <b>בידוד תרמי</b> – מעבר חום. <b>בידוד אקוסטי</b> – מעבר קול. <b>מילוי</b> – סוגר נפח. <b>הדבקה</b> – מחברת. <b>עיגון</b> – מעביר כוחות.</p><p><b>גשר תרמי</b>: אזור שמעביר חום יותר מסביבתו (עמוד, שפת תקרה).</p><p>אקוסטיקה: <b>רעש באוויר</b> (דיבור) מול <b>רעש הלימה</b> (צעדים) – פתרונות שונים.</p><p><b>תפר תנועה</b> צריך חומר גמיש. חזק יותר ≠ מתאים יותר. התארכות עד קריעה ≠ תנועה מותרת. עמיד למים ≠ אטום למים.</p>',
+   remember:'קודם מגדירים את התפקיד – ואז בוחרים חומר.',
+   tf:[['"עמיד למים" ו"אטום למים" זה אותו דבר.',false,'לא. למשל FR HY עמיד למים אך לא אטום למים.'],['יריעה לרעשי צעדים מתאימה גם לבידוד רעש דיבור במחיצה.',false,'לא. אלה שני צרכים שונים עם פתרונות שונים.'],['גשר תרמי נוצר בעיקר במפגשים ובאזורי בטון במעטפת.',true,'נכון.']] },
+ { id:'c7', t:'חדרים רטובים', ico:'🚿', dia:'wet',
+   body:'<p>במערכת: <b>Soudagum LM</b> היא הממברנה מתחת לאריחים, בקירות ורצפות פנימיים.</p><p><b>Soudatape</b>: ST למפגשים, IC לפינה פנימית, OC לפינה חיצונית, PD לחדירות צנרת. מטביעים בשכבה הטרייה – הם לא מחליפים את הממברנה.</p><p><b>Silirub NES</b> לתפרים סניטריים בגמר – לא מחליף את האיטום שמתחת לאריחים, ולא על שיש.</p><p>LM לא לטבילה קבועה (בריכה) ולא לרטיבות עולה. <b>Hydro</b> הוא מוצר אחר.</p>',
+   remember:'ממברנה בשטח + סרטים בפרטים + סיליקון בגמר = מערכת.',
+   tf:[['סיליקון NES בתפר הגמר מחליף את הממברנה שמתחת לאריחים.',false,'לא. הוא משלים את המערכת ולא מחליף אותה.'],['Soudagum LM מתאימה לבריכת שחייה.',false,'לא. היא לא מיועדת לטבילה קבועה.']] },
+ { id:'c8', t:'השוואות חשובות', ico:'⚖️', dia:'',
+   body:'<div class="card"><h4>🌞 גג: PB · PU · ST</h4><p>PB – מתחת לחיפוי, עמיד למים עומדים, <b>לא</b> לשמש ישירה. PU – עמיד UV; לגוון יציב מוסיפים גמר ST/AT. ST – סיליקוני, עמיד UV ללא צ׳וקינג.</p></div>' +
+        '<div class="card"><h4>🔗 תפרים: 215 · PU40</h4><p>שניהם לתפרים. דגש דבטק: ל-215 עמידות UV יוצאת דופן, ל-PU40 טובה. 215 לא על ביטומן.</p></div>' +
+        '<div class="card"><h4>🔥 אש: B1 · B2 · FR HY</h4><p>B1/B2 = סיווג חומר (DIN 4102). FR HY = נבדק כתפר עמיד אש (EN 1366-4) במערכת שנבדקה. כולם לא עמידים ל-UV.</p></div>' +
+        '<div class="card"><h4>⚓ עוגנים: EP1000 · VK-410</h4><p>EP1000 – אפוקסי טהור, עומסים גבוהים. VK-410 – ויניל-אסטר, עומסים בינוניים (דגש דבטק). תמיד לפי תכנון, ניקוי קדח וזמן ייבוש.</p></div>' +
+        '<div class="card"><h4>💉 הזרקה: ECO 115 · 1C FLEX</h4><p>ECO 115 – קצף חצי-גמיש. 1C FLEX – גמיש מאוד, לסדקים שזזים.</p></div>' +
+        '<div class="card"><h4>🔇 רצפה: טקסקורק · וולפון</h4><p>טקסקורק – קרמיקה ישירות על היריעה, טוב לשיפוץ. וולפון – מתחת למדה צפה או פרקט צף.</p></div>' +
+        '<div class="card"><h4>🌡️ תרמוגלאס</h4><p>מוליכות תרמית: 0.0385 W/m·K (מכון התקנים, ערך לתכן) ו-0.043 W/m·K (נתון יצרן). סיווג אש A1/A1fl לפי ת״י 755.</p></div>',
+   remember:'קוראים צורך, תשתית וחשיפה ביחד – לא רק את שם המוצר.',
+   tf:[['VK-410 מוצג בדבטק לעומסים בינוניים ו-EP1000 לגבוהים.',true,'נכון.'],['PU לא עמיד לשמש ולכן חייבים ST מעליו תמיד.',false,'לא. PU עמיד ל-UV; ST/AT מוסיפים כשצריך גוון יציב וגמר ללא אבקתיות.']] }
+];
+
+// ---- diagrams (from the Devtec construction guide) ----
+function svg(c, alt){ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 350" role="img" aria-label="' + alt + '">' + c + '</svg>'; }
+function building(active, stage){ if (stage === undefined) stage = 5; var s='<rect width="640" height="350" fill="#f3f6f2"/><path d="M30 304H610" stroke="#8b9d8f" stroke-width="2"/><rect x="30" y="306" width="580" height="30" fill="#dcd3bf"/>';
+ if(stage>=0)s+='<rect x="95" y="285" width="450" height="20" fill="'+(active===0?'#c9dc83':'#899b91')+'"/>';
+ if(stage>=1){[105,190,275].forEach(function(y){s+='<rect x="115" y="'+y+'" width="410" height="15" fill="'+(active===1?'#6fbf7a':'#bac5bc')+'"/>';});[120,308,490].forEach(function(x){s+='<rect x="'+x+'" y="110" width="22" height="175" fill="'+(active===1?'#6fbf7a':'#bac5bc')+'"/>';});}
+ if(stage>=2){[[145,125],[337,125],[145,208],[337,208]].forEach(function(p){var x=p[0],y=p[1];s+='<rect x="'+x+'" y="'+y+'" width="147" height="60" fill="'+(active===2?'#e3c083':'#e1d6be')+'"/>';for(var j=1;j<3;j++)s+='<path d="M'+x+' '+(y+j*20)+'h147" stroke="#bfac8c"/>';s+='<path d="M'+(x+48)+' '+y+'v60M'+(x+98)+' '+y+'v60" stroke="#bfac8c"/>';});}
+ if(stage>=3){[[185,135],[374,135],[185,217],[374,217]].forEach(function(p){var x=p[0],y=p[1];s+='<rect x="'+x+'" y="'+y+'" width="60" height="42" fill="'+(active===3?'#87bec9':'#aec9cd')+'" stroke="'+(active===3?'#207a4d':'#718d8f')+'" stroke-width="'+(active===3?4:2)+'"/><path d="M'+(x+30)+' '+y+'v42" stroke="#fff"/>';});}
+ if(stage>=4)s+='<rect x="110" y="90" width="420" height="13" fill="'+(active===4?'#23804d':'#95a9a0')+'"/>';
+ s+='<text x="320" y="45" text-anchor="middle" class="label">בניין לדוגמה – חתך חזית סכמטי</text><text x="570" y="330" class="micro" text-anchor="middle">קרקע</text>'; return svg(s,'בניין לדוגמה'); }
+function stone(x,y,w,h){ y=y||70;w=w||38;h=h||220; var s='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#d8bb87" stroke="#af956c"/>'; for(var n=1;n<5;n++) s+='<path d="M'+x+' '+(y+n*h/5)+'h'+w+'" stroke="#a38f6a"/>'; return s; }
+var DIA = {
+ building: { labels:['יסודות','שלד','קירות','פתחים','גג'], text:['מעבירים את עומסי הבניין לקרקע. בדוגמה – רפסודה סכמטית.','העמודים, התקרות והקורות – המערכת הנושאת.','סוגרים את המעטפת ומחלקים חללים. בדוגמה – קירות מילוי בין רכיבי השלד.','חלונות ודלתות יוצרים מפגש בין מסגרת לקיר – צריך פרטי חיבור ואיטום.','החלק העליון של המעטפת: שיפועים, ניקוז, בידוד ואיטום.'], draw:function(i){ return building(i); }, start:1 },
+ stages: { labels:['חפירה וביסוס','מרתפים ושלד','קירות','מעטפת ופתחים','גג ומערכות','גמר'], text:['מכינים את השטח, תומכים בקרקע ומבצעים יסודות. איטום תת-קרקעי מתואם עם רצף העבודות.','נוצרים רכיבי הבטון והמערכת הנושאת. במרתפים יש מפגשים וחדירות שצריך לטפל בהם.','משלימים קירות לפי השיטה.','חלונות, חיפויים והמפגשים ביניהם.','ניקוז, צנרת, חדירות, בידוד ואיטום.','טיח, ריצוף, צבע – חלק מהשכבות כבר מוסתרות, לכן חשוב לדעת מה מתחתן.'], draw:function(i){ var m=[[0,0],[1,1],[2,2],[3,3],[4,4],[1,5]][i]; return building(m[0], m[1]); }, start:0 },
+ conv: { labels:['שלד','קירות בלוקים','פתחים וגמר'], text:['יוצקים קודם את רכיבי השלד שנושאים את העומסים.','בונים קירות בין רכיבי השלד; עדיין חסרות שכבות מעטפת וגמר.','משלימים פתחים ושכבות. קיר בלוקים לא קובע לבדו את סוג החיפוי.'], draw:function(i){ var m=[[1,1],[2,2],[3,4]][i]; return building(m[0], m[1]); }, start:0 },
+ bern: { labels:['תבנית','מסדרים אבן','יציקה','פירוק והשלמות'], text:['מכינים תבנית לפי צורת הקיר והפתחים.','מסדרים את אבני החיפוי ורכיבי החיבור לפי התכנון.','אחרי הזיון יוצקים בטון מאחורי החיפוי.','מפרקים את התבנית ומקבלים קיר עם חיפוי. ממשיכים בפרטי המעטפת.'], draw:function(i){ var s='<rect width="640" height="350" fill="#f3f6f2"/><text x="130" y="38" text-anchor="middle" class="label">צד חוץ</text><text x="510" y="38" text-anchor="middle" class="label">צד פנים</text>';
+   if(i<3)s+='<rect x="220" y="58" width="16" height="245" fill="#788f8b"/><text x="130" y="325" class="micro" text-anchor="middle">תבנית</text>';
+   if(i>=1){s+=stone(236);s+='<text x="255" y="325" class="micro" text-anchor="middle">אבן</text>';[115,225].forEach(function(y){s+='<path d="M255 '+y+'h66v22" fill="none" stroke="#496a66" stroke-width="5"/>';});}
+   if(i>=2){s+='<rect x="280" y="70" width="125" height="220" fill="#aebcb2" opacity=".85"/><path d="M355 82V278" stroke="#61756c" stroke-width="4" stroke-dasharray="8 4"/><text x="345" y="325" class="micro" text-anchor="middle">בטון מזוין</text>';if(i<3)s+='<rect x="407" y="58" width="16" height="245" fill="#788f8b"/>';}
+   if(i===0)s+='<text x="365" y="180" text-anchor="middle" class="label">הקיר עוד לא נוצק</text>'; return svg(s,'ברנוביץ'); }, start:0 },
+ clad: { labels:['קיבוע יבש','קיבוע רטוב','הדבקה + קיבוע'], text:['האבן מקובעת מכנית לקיר הרקע ונשאר חלל – מאוורר או לא, לפי המערכת.','קיבוע מכני וגם מילוי מלט או בטון בין האבן לקיר. "רטוב" = שיטת החיבור.','הדבקה בשילוב קיבוע מכני. ההתאמה תלויה באבן, בתשתית ובפרט.'], draw:function(i){ var s='<rect width="640" height="350" fill="#f3f6f2"/><text x="115" y="38" class="label" text-anchor="middle">צד חוץ</text><text x="515" y="38" class="label" text-anchor="middle">צד פנים</text>';
+   if(i<2){ s+=stone(145,70,45,210)+'<rect x="350" y="70" width="115" height="210" fill="#b5c1b7" stroke="#94a89a"/><text x="406" y="318" class="label" text-anchor="middle">קיר רקע</text><text x="165" y="318" class="label" text-anchor="middle">אבן</text>';
+     if(i===0){s+='<rect x="197" y="70" width="145" height="210" fill="#d9eced"/><text x="270" y="175" class="label" text-anchor="middle">חלל</text>';}
+     else {s+='<rect x="195" y="70" width="150" height="210" fill="#d0c7b1"/><text x="270" y="165" class="label" text-anchor="middle">מלט / בטון</text>';}
+     [105,240].forEach(function(y){s+='<path d="M167 '+y+'h210v-16" fill="none" stroke="#466860" stroke-width="6"/>';}); }
+   else { s+=stone(260,70,40,210)+'<rect x="301" y="70" width="22" height="210" fill="#97b764"/><rect x="324" y="70" width="115" height="210" fill="#b5c1b7"/><path d="M278 105h80M278 240h80" stroke="#466860" stroke-width="5"/><text x="277" y="318" class="micro" text-anchor="middle">אבן</text><text x="313" y="60" class="micro" text-anchor="middle">דבק</text><text x="386" y="318" class="label" text-anchor="middle">קיר רקע</text>'; }
+   s+='<text x="320" y="345" text-anchor="middle" class="micro">קיבוע מכני מסומן בקו כהה</text>'; return svg(s,'שיטות חיפוי'); }, start:0 },
+ roles: { labels:['איטום מים','בידוד תרמי','מילוי חללים','חסימת אש'], text:['מצמצם מעבר מים. חשובים הרצף והטיפול במפגשים, תפרים וחדירות.','מצמצם מעבר חום. חשוב לדעת איפה הבידוד ואם הוא רציף.','סוגר נפח או מרווח. מילוי אינו הוכחה לתפר אטום או לתפר שמקבל תנועה.','נבחנת כמערכת בתנאי התקנה מוגדרים – לא לפי שם או צבע החומר.'], draw:function(i){
+   var c=['#4f9fd6','#e0784a','#e3c083','#d14545'][i], s='<rect width="640" height="350" fill="#f3f6f2"/><rect x="120" y="60" width="400" height="230" fill="#e1d6be" stroke="#bfac8c"/><rect x="300" y="60" width="40" height="230" fill="#bac5bc"/><text x="320" y="40" text-anchor="middle" class="label">קיר עם עמוד ותפר</text>';
+   if(i===0) s+='<path d="M60 120h60M60 175h60M60 230h60" stroke="'+c+'" stroke-width="6" marker-end="url(#a)"/><rect x="112" y="60" width="10" height="230" fill="'+c+'"/><text x="70" y="320" class="micro">מים</text>';
+   if(i===1) s+='<rect x="104" y="60" width="16" height="230" fill="'+c+'" opacity=".8"/><rect x="104" y="60" width="16" height="230" fill="none" stroke="#a33" stroke-dasharray="6 4"/><text x="560" y="180" class="micro" text-anchor="middle">חום</text>';
+   if(i===2) s+='<rect x="292" y="60" width="8" height="230" fill="'+c+'"/><rect x="340" y="60" width="8" height="230" fill="'+c+'"/><text x="320" y="320" class="micro" text-anchor="middle">מילוי במרווח</text>';
+   if(i===3) s+='<rect x="292" y="60" width="8" height="230" fill="'+c+'"/><text x="320" y="320" class="micro" text-anchor="middle">תפר שנבדק כמערכת</text>';
+   return svg('<defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="'+c+'"/></marker></defs>'+s,'תפקידים'); }, start:0 },
+ wet: { labels:['ממברנה LM','סרט ST','פינות IC/OC','צנרת PD','סיליקון NES'], text:['שתי שכבות LM על הקיר והרצפה, עובי סופי לפחות 1 מ״מ.','סרט ST במפגש קיר-רצפה, מוטבע בשכבה הטרייה.','פינות מוכנות: IC לפינה פנימית, OC לחיצונית, בחפיפה של 5 ס״מ ל-ST.','צווארון PD סביב צינור או ניקוז.','תפר סיליקון בגמר – משלים, לא מחליף את האיטום שמתחת.'], draw:function(i){
+   var s='<rect width="640" height="350" fill="#f3f6f2"/><path d="M120 40V260H560" fill="none" stroke="#9aa59c" stroke-width="20"/>';
+   if(i>=0) s+='<path d="M132 40V248H560" fill="none" stroke="#e8e8ff" stroke-width="8"/><text x="380" y="300" class="micro" text-anchor="middle">LM על הרצפה והקיר</text>';
+   if(i===1) s+='<path d="M132 190V248H200" fill="none" stroke="#40af49" stroke-width="14"/><text x="210" y="200" class="label">ST</text>';
+   if(i===2) s+='<rect x="124" y="214" width="40" height="40" fill="#40af49"/><text x="180" y="220" class="label">IC</text>';
+   if(i===3) s+='<rect x="380" y="235" width="60" height="22" rx="6" fill="#40af49"/><rect x="402" y="200" width="16" height="50" fill="#777"/><text x="460" y="230" class="label">PD</text>';
+   if(i===4) s+='<rect x="300" y="150" width="200" height="90" fill="#fff" stroke="#999"/><path d="M300 240h200" stroke="#40af49" stroke-width="6"/><text x="400" y="140" class="label" text-anchor="middle">אמבטיה + NES</text>';
+   return svg(s,'חדר רטוב'); }, start:0 }
+};
+function diaHtml(key){ var d = DIA[key]; if (!d) return ''; return '<div class="ctrl" id="dc"></div><div class="dia" id="dd"></div><div class="explain" id="dx"></div>'; }
+function wireDia(key){ var d = DIA[key]; if (!d) return; function set_(i){ $('dc').innerHTML = d.labels.map(function(l,k){ return '<button aria-pressed="' + (k===i) + '" data-i="' + k + '">' + l + '</button>'; }).join(''); $('dd').innerHTML = d.draw(i); $('dx').innerHTML = '<h4>' + d.labels[i] + '</h4>' + d.text[i];
+  var bs = $('dc').querySelectorAll('button'); for (var k=0;k<bs.length;k++) bs[k].onclick = function(){ set_(+this.getAttribute('data-i')); }; } set_(d.start || 0); }
+
+// ============ VIEWS ============
+var V = {};
+V.home = function(){
+  head('דבטק – הכשרה', (S.me && S.me.name ? S.me.name + ' · ' : '') + 'בניין ואיטום');
+  var me = S.me || {}, ch = S.local.chapters.length, pr = S.local.products.length, prac = (me.progress && me.progress.practice) || { right:0, total:0 };
+  var nP = (S.content && S.content.products) ? S.content.products.length : 33;
+  var pct = Math.round((ch / CH.length) * 50 + (Math.min(pr, nP) / nP) * 50);
+  var h = '<h2>שלום ' + esc(me.name || '') + ' 👋</h2>';
+  if (me.passed) h += '<div class="card" style="border-color:#40af49"><div class="confetti">🎓</div><h4 style="text-align:center">עברת את המבחן! ציון ' + esc(me.best) + '</h4><p class="note">' + esc(me.passed_at || '') + '</p></div>';
+  h += '<div class="card"><b>ההתקדמות שלך בלימוד: ' + pct + '%</b><div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+  h += '<div class="stats"><div class="stat"><b>' + ch + '/' + CH.length + '</b><span>פרקים</span></div><div class="stat"><b>' + Math.min(pr,nP) + '/' + nP + '</b><span>מוצרים</span></div><div class="stat"><b>' + (prac.total ? Math.round(prac.right/prac.total*100) + '%' : '—') + '</b><span>דיוק בתרגול</span></div></div>';
+  h += '<p style="font-size:16px;color:#bdbdbd">המסלול: לומדים את 8 הפרקים → עוברים על כרטיסי המוצרים → מתרגלים → ניגשים למבחן. ציון עובר: <b style="color:#fff">90</b>.</p>';
+  var next = CH.filter(function(c){ return S.local.chapters.indexOf(c.id) < 0; })[0];
+  if (next) h += '<button class="big go" id="hNext">' + next.ico + ' להמשיך: ' + esc(next.t) + '<small>הפרק הבא בלימוד</small></button>';
+  h += '<button class="big" data-g="products">🧴 כרטיסי מוצרים<small>33 מוצרים – תפקיד, שימושים, מגבלות והשוואה</small></button>';
+  h += '<button class="big" data-g="glossary">🔤 מונחים בכרטיסיות<small>הופכים כרטיס ובודקים את עצמכם</small></button>';
+  h += '<button class="big" data-g="practice">🎯 תרגול "איזה מוצר?"<small>שאלות מהירות בלי ציון – רק בשבילכם</small></button>';
+  var ex = me.open ? 'יש מבחן פתוח' + (me.round > 1 ? ' – סבב תיקון ' + me.round : '') : (me.passed ? 'עברת – אפשר לראות את התשובות' : 'כשתרגישו מוכנים');
+  h += '<button class="big" data-g="exam">📝 המבחן<small>' + esc(ex) + (me.lastScore != null ? ' · ציון אחרון ' + me.lastScore : '') + '</small></button>';
+  h += '<button class="big" data-g="videos">🎬 סרטוני הדרכה<small>7 סרטונים</small></button>';
+  h += '<a class="big" id="toBot" href="' + APP + '">🤖 בוט הסוכנים<small>מפרטים, תמונות וסרטונים לכל מוצר</small></a>';
+  main.innerHTML = h;
+  if ($('hNext')) $('hNext').onclick = function(){ tab('learn'); V.chapter(next.id); };
+  wireG(); wireBot();
+};
+function wireG(){ var g = main.querySelectorAll('[data-g]'); for (var i=0;i<g.length;i++) g[i].onclick = function(){ var t = this.getAttribute('data-g'); tab(t === 'glossary' || t === 'videos' ? 'learn' : t); V[t](); window.scrollTo(0,0); }; }
+function wireBot(){ var b = $('toBot'); if (!b) return; var tk = get('dv_tok'); b.href = APP + (tk ? '?t=' + encodeURIComponent(tk) : ''); }
+V.learn = function(){
+  head('📘 לימוד', 'פרקים, מונחים וסרטונים', function(){ go('home'); });
+  var h = '<h2>פרקי הלימוד</h2>';
+  CH.forEach(function(c, k){ var d = S.local.chapters.indexOf(c.id) >= 0; h += '<button class="big" data-c="' + c.id + '">' + c.ico + ' ' + (k+1) + '. ' + esc(c.t) + (d ? ' ✅' : '') + '<small>' + (d ? 'הושלם' : 'לא נלמד עדיין') + '</small></button>'; });
+  h += '<h3>עוד</h3><button class="big" data-g="glossary">🔤 מונחים בכרטיסיות</button><button class="big" data-g="videos">🎬 סרטוני הדרכה</button>';
+  main.innerHTML = h;
+  var bs = main.querySelectorAll('[data-c]'); for (var i=0;i<bs.length;i++) bs[i].onclick = function(){ V.chapter(this.getAttribute('data-c')); };
+  wireG();
+};
+V.chapter = function(id){
+  var k = CH.findIndex(function(c){ return c.id === id; }), c = CH[k]; if (!c) return V.learn();
+  window.scrollTo(0,0);
+  head(c.ico + ' ' + c.t, 'פרק ' + (k+1) + ' מתוך ' + CH.length, function(){ V.learn(); });
+  var h = '<div class="lesson">' + (c.dia ? diaHtml(c.dia) : '') + c.body + '<div class="remember">💡 ' + c.remember + '</div>';
+  h += '<h3>✔️ בדיקה עצמית</h3>' + c.tf.map(function(t, i){ return '<div class="tf" data-i="' + i + '"><div class="q">' + esc(t[0]) + '</div><div class="a"><button data-v="1">נכון</button><button data-v="0">לא נכון</button></div><div class="fb"></div></div>'; }).join('');
+  var d = S.local.chapters.indexOf(c.id) >= 0;
+  h += '<button class="btn full" id="mark">' + (d ? '✅ הפרק סומן כהושלם' : 'סיימתי את הפרק ✔') + '</button>';
+  h += '<div class="row" style="margin-top:10px">' + (k > 0 ? '<button class="btn ghost" id="prev">→ הקודם</button>' : '') + (k < CH.length-1 ? '<button class="btn ghost" id="nextc" style="margin-right:auto">הבא ←</button>' : '') + '</div></div>';
+  main.innerHTML = h;
+  if (c.dia) wireDia(c.dia);
+  var tfs = main.querySelectorAll('.tf'); for (var i=0;i<tfs.length;i++) (function(box){ var t = c.tf[+box.getAttribute('data-i')]; var bs = box.querySelectorAll('button'); for (var j=0;j<bs.length;j++) bs[j].onclick = function(){ var ok = (this.getAttribute('data-v') === '1') === t[1]; box.className = 'tf ' + (ok ? 'right' : 'wrong'); box.querySelector('.fb').innerHTML = (ok ? '✅ ' : '❌ ') + esc(t[2]); }; })(tfs[i]);
+  $('mark').onclick = function(){ if (S.local.chapters.indexOf(c.id) < 0) { S.local.chapters.push(c.id); saveLocal(); syncProgress(); } this.textContent = '✅ הפרק סומן כהושלם'; toast('כל הכבוד! 👏'); };
+  if ($('prev')) $('prev').onclick = function(){ V.chapter(CH[k-1].id); };
+  if ($('nextc')) $('nextc').onclick = function(){ if (S.local.chapters.indexOf(c.id) < 0) { S.local.chapters.push(c.id); saveLocal(); syncProgress(); } V.chapter(CH[k+1].id); };
+};
+V.products = function(){
+  head('🧴 כרטיסי מוצרים', 'פותחים כרטיס = מסמנים שנלמד', function(){ go('home'); });
+  main.innerHTML = '<p class="note">טוען…</p>';
+  loadContent().then(function(c){
+    if (!c || !c.products) { main.innerHTML = '<p class="err">⚠️ לא הצלחתי לטעון את המוצרים. נסו שוב.</p>'; return; }
+    var cats = []; c.products.forEach(function(p){ if (cats.indexOf(p.cat) < 0) cats.push(p.cat); });
+    var h = '<input class="txt" id="ps" placeholder="🔎 חיפוש מוצר או שימוש">';
+    h += '<div class="scroll" id="pcats"><button class="chip on" data-c="">הכול</button>' + cats.map(function(x){ return '<button class="chip" data-c="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+    h += '<button class="btn ghost full" id="cmpB" style="margin:0 0 12px">⚖️ השוואה בין שני מוצרים</button><div id="pl"></div>';
+    main.innerHTML = h;
+    var cur = '';
+    function draw(){
+      var q = $('ps').value.trim().toLowerCase();
+      var list = c.products.filter(function(p){ return (!cur || p.cat === cur) && (!q || (p.name + ' ' + p.aliases + ' ' + p.role + ' ' + p.uses).toLowerCase().indexOf(q) >= 0); });
+      $('pl').innerHTML = list.map(function(p){ var seen = S.local.products.indexOf(p.id) >= 0;
+        return '<details class="pc" data-id="' + esc(p.id) + '"><summary><span><b>' + esc(p.name) + '</b><small>' + esc(p.cat) + ' · ' + esc(p.role) + '</small></span><span class="seen">' + (seen ? '✅' : '○') + '</span></summary><div class="bd">' +
+          '<p><span class="k">שימושים: </span>' + esc(p.uses) + '</p>' +
+          (p.limits ? '<p class="lim"><span class="k">⚠️ מגבלות: </span>' + esc(p.limits) + '</p>' : '') +
+          (p.data ? '<p><span class="k">נתוני מפתח: </span>' + esc(p.data) + '</p>' : '') +
+          (p.devtec ? '<p class="dv">⭐ דגש דבטק: ' + esc(p.devtec) + '</p>' : '') +
+          (p.vs ? '<p><span class="k">להבדיל מ: </span>' + esc(p.vs) + '</p>' : '') +
+          '<div class="row" style="margin-top:8px">' + (p.url ? '<a class="btn ghost" target="_blank" rel="noopener" href="' + esc(p.url) + '">📄 מפרט</a>' : '') + '<a class="btn ghost" href="' + botLink(p.name) + '">🤖 קבצים בבוט</a></div></div></details>'; }).join('') || '<p class="note">לא נמצא</p>';
+      var ds = $('pl').querySelectorAll('details'); for (var i=0;i<ds.length;i++) ds[i].addEventListener('toggle', function(){ if (!this.open) return; var id = this.getAttribute('data-id'); if (S.local.products.indexOf(id) < 0) { S.local.products.push(id); saveLocal(); this.querySelector('.seen').textContent = '✅'; clearTimeout(V.pt); V.pt = setTimeout(function(){ syncProgress(); }, 1500); } });
+    }
+    $('ps').oninput = draw;
+    var cs = $('pcats').querySelectorAll('.chip'); for (var i=0;i<cs.length;i++) cs[i].onclick = function(){ for (var j=0;j<cs.length;j++) cs[j].classList.remove('on'); this.classList.add('on'); cur = this.getAttribute('data-c'); draw(); };
+    $('cmpB').onclick = function(){ V.compare(); };
+    draw();
+  });
+};
+function botLink(name){ var tk = get('dv_tok'); return APP + '?' + (tk ? 't=' + encodeURIComponent(tk) + '&' : '') + 'q=' + encodeURIComponent(String(name).split('|')[0].trim()); }
+V.compare = function(){
+  head('⚖️ השוואה', 'בוחרים שני מוצרים', function(){ V.products(); });
+  var c = S.content; if (!c) return V.products();
+  var opts = c.products.map(function(p, i){ return '<option value="' + i + '">' + esc(p.name) + '</option>'; }).join('');
+  main.innerHTML = '<select class="txt" id="a">' + opts + '</select><select class="txt" id="b">' + opts + '</select><div id="cmp"></div>';
+  $('b').value = 1;
+  function draw(){ var A = c.products[+$('a').value], B = c.products[+$('b').value];
+    function col(p){ return '<div class="col"><h4>' + esc(p.name) + '</h4><p><b>תפקיד:</b> ' + esc(p.role) + '</p><p><b>שימושים:</b> ' + esc(p.uses) + '</p><p style="color:#ffab91"><b>מגבלות:</b> ' + esc(p.limits) + '</p><p><b>נתונים:</b> ' + esc(p.data) + '</p>' + (p.devtec ? '<p style="color:#ffd54f"><b>דבטק:</b> ' + esc(p.devtec) + '</p>' : '') + '</div>'; }
+    $('cmp').innerHTML = '<div class="cmp">' + col(A) + col(B) + '</div>'; }
+  $('a').onchange = draw; $('b').onchange = draw; draw();
+};
+V.glossary = function(){
+  head('🔤 מונחים', 'לוחצים על הכרטיס כדי להפוך', function(){ V.learn(); });
+  main.innerHTML = '<p class="note">טוען…</p>';
+  loadContent().then(function(c){
+    if (!c || !c.glossary) { main.innerHTML = '<p class="err">⚠️ לא נטען</p>'; return; }
+    var G = c.glossary, areas = [], i = 0, cur = '', known = 0;
+    G.forEach(function(g){ if (areas.indexOf(g.area) < 0) areas.push(g.area); });
+    var list = G.slice();
+    main.innerHTML = '<div class="scroll" id="ga"><button class="chip on" data-a="">הכול</button>' + areas.map(function(a){ return '<button class="chip" data-a="' + esc(a) + '">' + esc(a) + '</button>'; }).join('') + '</div>' +
+      '<div class="flash"><div class="fc" id="fc"><div class="f" id="ff"></div><div class="b" id="fb"></div></div></div>' +
+      '<div class="row"><button class="btn ghost" id="gp">→</button><span class="note" id="gn" style="flex:1;align-self:center"></span><button class="btn ghost" id="gx">←</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn ghost" id="gr" style="flex:1">🔀 ערבוב</button><button class="btn ghost" id="gl" style="flex:1">📋 רשימה</button></div><div id="glist"></div>';
+    function show(){ var g = list[i]; if (!g) return; $('fc').classList.remove('flip'); $('ff').innerHTML = '<b>' + esc(g.term) + '</b><span class="note">' + esc(g.area) + '</span>'; $('fb').innerHTML = esc(g.def) + (g.not ? '<small>לא לבלבל עם: ' + esc(g.not) + '</small>' : ''); $('gn').textContent = (i+1) + ' / ' + list.length; }
+    $('fc').onclick = function(){ this.classList.toggle('flip'); };
+    $('gx').onclick = function(){ i = (i+1) % list.length; show(); };
+    $('gp').onclick = function(){ i = (i-1+list.length) % list.length; show(); };
+    $('gr').onclick = function(){ for (var k=list.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=list[k]; list[k]=list[j]; list[j]=t; } i=0; show(); };
+    $('gl').onclick = function(){ $('glist').innerHTML = $('glist').innerHTML ? '' : '<table class="tl"><tr><th>מונח</th><th>הסבר</th></tr>' + list.map(function(g){ return '<tr><td><b>' + esc(g.term) + '</b></td><td>' + esc(g.def) + '</td></tr>'; }).join('') + '</table>'; };
+    var cs = $('ga').querySelectorAll('.chip'); for (var k=0;k<cs.length;k++) cs[k].onclick = function(){ for (var j=0;j<cs.length;j++) cs[j].classList.remove('on'); this.classList.add('on'); cur = this.getAttribute('data-a'); list = G.filter(function(g){ return !cur || g.area === cur; }); i = 0; show(); $('glist').innerHTML=''; };
+    show();
+  });
+};
+V.videos = function(){
+  head('🎬 סרטוני הדרכה', '', function(){ V.learn(); });
+  var ids = ['NH7vPsDt5Ts','pv6KuOJBOWA','DXkHPZ9vla0','_pWBTpjfTMM','FmYlSNh---4','Yy_sPgTgEuI','KdDExH30Pu4'];
+  main.innerHTML = ids.map(function(id, k){ return '<div class="vid"><b>סרטון ' + (k+1) + '</b><iframe loading="lazy" allowfullscreen src="https://www.youtube-nocookie.com/embed/' + id + '"></iframe></div>'; }).join('');
+};
+// ---- practice: generated from the product cards (never from exam questions) ----
+V.practice = function(){
+  head('🎯 תרגול', 'בלי ציון – רק בשבילכם', function(){ go('home'); });
+  main.innerHTML = '<p class="note">טוען…</p>';
+  loadContent().then(function(c){
+    if (!c || !c.products) { main.innerHTML = '<p class="err">⚠️ לא נטען</p>'; return; }
+    var P = c.products.filter(function(p){ return p.role && p.uses; }), right = 0, total = 0, pend = { right:0, total:0 };
+    function pick(n, not){ var a = P.filter(function(p){ return p !== not; }); for (var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=a[k]; a[k]=a[j]; a[j]=t; } return a.slice(0, n); }
+    function one(){
+      var ans = P[Math.floor(Math.random()*P.length)], mode = Math.floor(Math.random()*3);
+      var others = pick(3, ans).filter(function(o){ return o.cat === ans.cat; });
+      if (others.length < 3) others = others.concat(pick(3 - others.length + 2, ans).filter(function(o){ return others.indexOf(o) < 0; })).slice(0,3);
+      var q, opts, key;
+      if (mode === 0) { q = 'איזה מוצר מתאים לתיאור: "' + ans.role + '"?'; key = 'name'; }
+      else if (mode === 1) { q = 'איזה מוצר מתאים לשימוש: "' + ans.uses.split(/[,.]/)[0] + '"?'; key = 'name'; }
+      else { q = 'מה התפקיד של ' + ans.name + '?'; key = 'role'; }
+      opts = others.concat([ans]); for (var k=opts.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=opts[k]; opts[k]=opts[j]; opts[j]=t; }
+      var h = '<div class="stats" style="grid-template-columns:1fr 1fr"><div class="stat"><b>' + right + '/' + total + '</b><span>נכונות</span></div><div class="stat"><b>' + (total ? Math.round(right/total*100) + '%' : '—') + '</b><span>דיוק</span></div></div>';
+      h += '<div class="qbox"><div class="topic">' + esc(ans.cat) + '</div><div class="qt">' + esc(q) + '</div>' + opts.map(function(o, i){ return '<button class="opt" data-i="' + i + '">' + esc(o[key]) + '</button>'; }).join('') + '<div id="pf"></div></div>';
+      main.innerHTML = h;
+      var bs = main.querySelectorAll('.opt'); for (var i=0;i<bs.length;i++) bs[i].onclick = function(){
+        if (main.querySelector('.opt.ok')) return;
+        var o = opts[+this.getAttribute('data-i')], ok = o === ans; total++; pend.total++; if (ok) { right++; pend.right++; }
+        for (var k=0;k<bs.length;k++) if (opts[k] === ans) bs[k].classList.add('ok');
+        if (!ok) this.classList.add('no');
+        $('pf').innerHTML = '<div class="explain"><h4>' + (ok ? '✅ נכון!' : '❌ התשובה: ' + esc(ans.name)) + '</h4>' + esc(ans.role) + (ans.limits ? '<br><span style="color:#ffab91">⚠️ ' + esc(ans.limits) + '</span>' : '') + '</div><button class="btn full" id="pn">השאלה הבאה ←</button>';
+        $('pn').onclick = one;
+        if (pend.total >= 5) { syncProgress({ practice: pend }); pend = { right:0, total:0 }; }
+      };
+    }
+    one();
+  });
+};
+// ---- exam ----
+var EX = null;
+function stopExamGuard(){ window.onbeforeunload = null; }
+V.exam = function(){
+  head('📝 המבחן', 'ציון עובר: 90', function(){ go('home'); });
+  var me = S.me || {};
+  var h = '<div class="card"><h4>איך זה עובד?</h4><p style="font-size:16px">59 שאלות אמריקאיות (49 מוצרים + 10 בנייה). אפשר להיעזר בחומר. אין הגבלת זמן.</p><p style="font-size:16px">ציון <b>90 ומעלה</b> = עברתם. מתחת ל-90 תקבלו את הציון ותתקנו <b>רק את השאלות שטעיתם בהן</b> – כל שאלה כזו תוחלף בשאלה מקבילה על אותו נושא. ממשיכים כך עד 90.</p></div>';
+  if (me.passed) h += '<div class="card" style="border-color:#40af49"><div class="confetti">🎓</div><p style="text-align:center">עברת! ציון ' + esc(me.best) + '</p></div>';
+  else if (me.open) h += '<button class="big go" id="exGo">▶️ להמשיך את המבחן' + '<small>' + (me.round > 1 ? 'סבב תיקון ' + me.round + ' · ' + me.openCount + ' שאלות לתיקון' : 'מבחן פתוח') + '</small></button>';
+  else h += '<button class="big go" id="exGo">▶️ להתחיל מבחן<small>מומלץ אחרי שסיימתם את הפרקים והמוצרים</small></button>';
+  main.innerHTML = h;
+  if ($('exGo')) $('exGo').onclick = function(){ this.disabled = true; this.innerHTML = '⏳ מכין שאלות…'; api('exam_start', {}).then(function(j){ if (!j.ok) { toast(j.msg || 'שגיאה'); V.exam(); return; } if (j.passed) { refreshMe().then(V.exam); return; } EX = { qs: j.questions, i: 0, ans: loadAns(j), round: j.round, total: j.total, last: j.lastScore }; examQ(); }).catch(function(){ toast('⚠️ אין חיבור'); V.exam(); }); };
+};
+function ansKey(j){ return 'tr_ans_r' + (j.round || 1); }
+function loadAns(j){ EX_KEY = ansKey(j); try { return JSON.parse(get(EX_KEY) || '{}') || {}; } catch(e){ return {}; } }
+var EX_KEY = '';
+function examQ(){
+  window.onbeforeunload = function(){ return 'המבחן נשמר במכשיר, אפשר לחזור אליו.'; };
+  var q = EX.qs[EX.i], n = EX.qs.length, answered = Object.keys(EX.ans).length;
+  head('📝 ' + (EX.round > 1 ? 'סבב תיקון ' + EX.round : 'המבחן'), answered + ' מתוך ' + n + ' נענו', function(){ go('home'); });
+  var h = '<div class="bar"><i style="width:' + Math.round(answered/n*100) + '%"></i></div>';
+  if (EX.round > 1) h += '<p class="note">בסבב הזה רק השאלות שצריך לתקן – כל אחת היא שאלה חדשה על אותו נושא.</p>';
+  h += '<div class="qbox"><div class="topic">שאלה ' + (EX.i+1) + ' מתוך ' + n + ' · ' + esc(q.topic) + '</div><div class="qt">' + esc(q.q) + '</div>' +
+    q.options.map(function(o, k){ return '<button class="opt' + (EX.ans[q.slot] === k ? ' sel' : '') + '" data-k="' + k + '">' + ['א','ב','ג','ד','ה'][k] + '. ' + esc(o) + '</button>'; }).join('') + '</div>';
+  h += '<div class="row"><button class="btn ghost" id="qp"' + (EX.i ? '' : ' disabled') + '>→ הקודמת</button><button class="btn ghost" id="qn" style="margin-right:auto"' + (EX.i < n-1 ? '' : ' disabled') + '>הבאה ←</button></div>';
+  h += '<details style="margin-top:12px"><summary class="note">מעבר לשאלה</summary><div class="grid">' + EX.qs.map(function(x, k){ return '<button data-j="' + k + '" class="' + (EX.ans[x.slot] !== undefined ? 'a' : '') + (k === EX.i ? ' cur' : '') + '">' + (k+1) + '</button>'; }).join('') + '</div></details>';
+  h += '<button class="btn full" id="sub">' + (answered < n ? 'הגשה (' + (n-answered) + ' בלי תשובה)' : '✅ הגשה וקבלת ציון') + '</button>';
+  main.innerHTML = h;
+  var os = main.querySelectorAll('.opt'); for (var i=0;i<os.length;i++) os[i].onclick = function(){ EX.ans[q.slot] = +this.getAttribute('data-k'); set(EX_KEY, JSON.stringify(EX.ans)); if (EX.i < n-1) { EX.i++; } examQ(); window.scrollTo(0,0); };
+  $('qp').onclick = function(){ EX.i--; examQ(); };
+  $('qn').onclick = function(){ EX.i++; examQ(); };
+  var gs = main.querySelectorAll('.grid button'); for (var k=0;k<gs.length;k++) gs[k].onclick = function(){ EX.i = +this.getAttribute('data-j'); examQ(); };
+  $('sub').onclick = function(){
+    var miss = n - Object.keys(EX.ans).length;
+    if (miss && !confirm('נשארו ' + miss + ' שאלות בלי תשובה – הן ייחשבו כטעות. להגיש בכל זאת?')) { var f = EX.qs.findIndex(function(x){ return EX.ans[x.slot] === undefined; }); if (f >= 0) { EX.i = f; examQ(); } return; }
+    if (!miss && !confirm('להגיש את ' + (EX.round > 1 ? 'סבב התיקון' : 'המבחן') + '?')) return;
+    this.disabled = true; this.textContent = '⏳ בודק…';
+    api('exam_submit', { answers: EX.ans, force: true }).then(function(j){
+      stopExamGuard();
+      if (!j.ok) { toast(j.msg || 'שגיאה'); examQ(); return; }
+      set(EX_KEY, '');
+      if (j.passed) return examPass(j);
+      examFail(j);
+    }).catch(function(){ toast('⚠️ אין חיבור – התשובות שמורות, נסו שוב'); examQ(); });
+  };
+}
+function examFail(j){
+  head('📝 תוצאה', 'סבב ' + (j.round - 1), function(){ go('home'); });
+  var h = '<div class="score fail">' + j.score + '</div><p class="note">' + j.right + ' מתוך ' + j.total + ' נכונות · צריך 90 כדי לעבור</p>';
+  h += '<div class="card"><h4>מה עכשיו?</h4><p style="font-size:16px">יש <b>' + j.wrong + '</b> שאלות לתיקון. כל אחת תוחלף בשאלה חדשה על אותו נושא. צריך לענות נכון על לפחות <b>' + Math.max(0, j.need) + '</b> מהן.</p></div>';
+  if (j.topics && j.topics.length) h += '<div class="card"><h4>📚 נושאים לחזרה לפני התיקון</h4><p style="font-size:15px">' + j.topics.map(esc).join(' · ') + '</p></div>';
+  h += '<button class="big go" id="fix">✏️ לתקן עכשיו<small>' + j.wrong + ' שאלות</small></button><button class="big" id="study">📘 לחזור קודם ללימוד<small>הסבב נשמר ומחכה לכם</small></button>';
+  main.innerHTML = h;
+  refreshMe();
+  $('fix').onclick = function(){ EX = { qs: j.questions, i: 0, ans: {}, round: j.round, total: j.total }; EX_KEY = 'tr_ans_r' + j.round; examQ(); };
+  $('study').onclick = function(){ go('products'); };
+}
+function examPass(j){
+  head('🎓 עברת!', 'ציון ' + j.score, function(){ go('home'); });
+  var h = '<div class="confetti">🎉🎓🎉</div><div class="score pass">' + j.score + '</div><p class="note">' + j.right + ' מתוך ' + j.total + ' · כל הכבוד! יניב קיבל הודעה.</p>';
+  h += '<h3>התשובות וההסברים</h3>' + j.review.map(function(r){ return '<div class="rv"><b>' + r.n + '. ' + esc(r.q) + '</b><div class="c">✅ ' + esc(r.correct) + '</div>' + (r.ok ? '' : '<div class="w">התשובה שלך: ' + esc(r.chosen) + '</div>') + '<div class="note" style="text-align:right">' + esc(r.ex) + '</div></div>'; }).join('');
+  main.innerHTML = h;
+  refreshMe();
+}
+function refreshMe(){ if (S.role !== 'trainee') return Promise.resolve(); return api('me', {}).then(function(j){ if (j.ok) { S.me = j.me; if (j.agentToken) set('dv_tok', j.agentToken); } }).catch(function(){}); }
+
+// ============ MANAGER ============
+V.manage = function(){
+  head('🎓 ניהול הכשרות', 'מתלמדים, קודים וציונים');
+  var h = '<div class="card"><h4>➕ מתלמד חדש</h4><input class="txt" id="nn" placeholder="שם הסוכן"><select class="txt" id="nt"><option>בניין ואיטום</option></select><button class="btn full" id="add">יצירת קוד</button><div id="addr"></div></div>';
+  h += '<h3>המתלמדים</h3><div id="tl"><p class="note">טוען…</p></div>';
+  h += '<p class="note" style="margin-top:16px">השאלות והחומר: גיליון "קטלוג הכשרה – בניין ואיטום" בדרייב.</p>';
+  main.innerHTML = h;
+  $('add').onclick = function(){ var nm = $('nn').value.trim(); if (nm.length < 2) { toast('כתבו שם'); return; } this.disabled = true;
+    api('trainee_add', { name: nm, track: $('nt').value }).then(function(j){ $('add').disabled = false; if (!j.ok) { toast(j.msg || 'שגיאה'); return; }
+      var link = location.origin + location.pathname;
+      var msg = 'שלום ' + j.name + ' 👋\nזה הקישור להכשרת הסוכנים של דבטק (' + j.track + '):\n' + link + '\nקוד הכניסה שלך: ' + j.code + '\nבהצלחה! 🎓';
+      $('addr').innerHTML = '<div class="explain"><h4>✅ נוצר קוד: <span style="font-size:24px;letter-spacing:3px">' + esc(j.code) + '</span></h4><p style="white-space:pre-wrap;font-size:15px">' + esc(msg) + '</p><div class="row"><a class="btn" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">שליחה בוואטסאפ</a><button class="btn ghost" id="cp">העתקה</button></div></div>';
+      $('cp').onclick = function(){ try { navigator.clipboard.writeText(msg); toast('הועתק'); } catch(e){} };
+      $('nn').value = ''; loadList(); }).catch(function(){ $('add').disabled = false; toast('⚠️ אין חיבור'); }); };
+  function loadList(){ api('trainee_list', {}).then(function(j){ if (!j.ok) { $('tl').innerHTML = '<p class="err">' + esc(j.msg || 'שגיאה') + '</p>'; return; }
+    if (!j.list.length) { $('tl').innerHTML = '<p class="note">עדיין אין מתלמדים</p>'; return; }
+    $('tl').innerHTML = j.list.map(function(t){ var col = t.status === 'עבר' ? '#40af49' : t.status === 'מושבת' ? '#666' : '#2c2c2c';
+      return '<div class="card" style="border-color:' + col + '"><h4>' + esc(t.name) + ' <span class="tag">' + esc(t.status) + '</span></h4><p style="font-size:15px;margin:4px 0">קוד: <b style="letter-spacing:2px">' + esc(t.code) + '</b> · ' + esc(t.track) + '</p><p style="font-size:15px;margin:4px 0">פרקים: ' + t.chapters + '/8 · ציון הכי טוב: <b>' + t.best + '</b> · סבבים: ' + t.rounds + (t.passed_at ? ' · עבר ב-' + esc(t.passed_at) : '') + '</p><p class="note" style="text-align:right">נכנס לאחרונה: ' + esc(t.last_seen || '—') + '</p><button class="btn ghost" data-code="' + esc(t.code) + '">' + (t.status === 'מושבת' ? 'הפעלה מחדש' : 'השבתת קוד') + '</button></div>'; }).join('');
+    var bs = $('tl').querySelectorAll('[data-code]'); for (var i=0;i<bs.length;i++) bs[i].onclick = function(){ var c = this.getAttribute('data-code'); api('trainee_toggle', { code: c }).then(function(){ loadList(); }); };
+  }).catch(function(){ $('tl').innerHTML = '<p class="err">⚠️ אין חיבור</p>'; }); }
+  loadList();
+};
+
+// ============ START ============
+// a management ticket from the main app opens the manager screen without another code
+if (!S.ticket && get('dv_cat') === 'manage' && get('dv_ticket') && Number(get('dv_cat_exp') || 0) > Date.now()) { S.ticket = get('dv_ticket'); S.role = 'manage'; }
+if (!S.ticket) login();
+else if (S.role === 'manage') start();
+else api('me', {}).then(function(j){ if (j.ok) { S.me = j.me; if (j.agentToken) set('dv_tok', j.agentToken); start(); } else if (!j.relogin) login(); }).catch(function(){ start(); });
+})();
+</script>
+</body>
+</html>

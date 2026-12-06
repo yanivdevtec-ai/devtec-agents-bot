@@ -140,6 +140,7 @@ body.kbd #bar{display:none!important}
 <button class="big" data-c="warehouse">📦 מחסן ולוגיסטיקה<small>טופס החזרת סחורה</small></button>
 <button class="big" data-c="collect">💰 גבייה והנהלת חשבונות<small>דיווחי גבייה והודעות</small></button>
 <button class="big" data-c="manage">⭐ ניהול<small>כל האפשרויות</small></button>
+<a class="big nx" href="train.html">🎓 הכשרה לסוכן חדש<small>לימוד, תרגול ומבחן – עם קוד הכשרה</small></a>
 </div>
 <div class="scr" id="login">
 <h2 id="loginTtl">כניסה</h2>
@@ -345,6 +346,10 @@ function openChat(){
   head('דבטק – קבצים לסוכנים', 'מפרטים, גיליונות בטיחות, קטלוגים וסרטונים');
   screen('chat');
   refreshMe();
+  // opened from the training screen: link back, and search the product that was tapped there
+  try { if (get('tr_ticket') && get('tr_role') === 'trainee' && !$('toTrain')) { var tb = document.createElement('a'); tb.id = 'toTrain'; tb.href = 'train.html'; tb.textContent = '🎓 חזרה להכשרה'; tb.style.cssText = 'display:block;margin:6px auto 0;color:#9be3a0;font-size:14px'; document.querySelector('header').appendChild(tb); } } catch(e){}
+  var qq = ''; try { qq = new URLSearchParams(location.search).get('q') || ''; } catch(e){}
+  if (qq && authed && !openChat.qDone) { openChat.qDone = true; setTimeout(function(){ send(qq); }, 400); }
   if (!greeted) {
     greeted = true;
     add('bot', md('שלום! 👋 כאן מקבלים כל חומר על מוצרי דבטק:\n📄 מפרטים · ⚠️ בטיחות · 📘 ברושורים · 📚 קטלוגים · 🎬 סרטונים · 🖼️ תמונות מפרויקטים · 🧪 דוחות בדיקה\n📝 וגם טפסים: טופס פתיחת לקוח ופרטי בנק\nכותבים שם מוצר או צורך, ובכפתורים למטה בוחרים סוג קובץ.') + (authed ? '' : '<span class="lock">🔒 כדי להתחיל – הקלידו קוד גישה</span>'));
@@ -374,6 +379,7 @@ function openPanel(c){
     h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (ניסוי)<small>שאלה מקצועית – התשובה מגיעה להודעות תוך כמה דקות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
+    h += btnLink('train.html', '🎓 הכשרות', 'קודים לסוכנים חדשים, התקדמות וציונים', false);
   }
   h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים · <a style="color:#9a9a9a" href="' + esc(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM) + '">הטופס הקודם (גיבוי)</a></p>';
