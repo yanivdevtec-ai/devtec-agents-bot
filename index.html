@@ -497,9 +497,9 @@ function field(label, id, opt){ opt = opt || {}; var t = opt.area ? '<textarea i
 var PL = null, PLwait = [];
 function loadProducts(cb){
   if (PL) return cb && cb(PL);
-  try { var c = JSON.parse(get('dv_prods') || 'null'); if (c && c.t > Date.now() - 86400000 && c.d) { PL = buildPL(c.d); return cb && cb(PL); } } catch(e){}
+  try { var c = JSON.parse(get('dv_prods2') || 'null'); if (c && c.t > Date.now() - 86400000 && c.d) { PL = buildPL(c.d); return cb && cb(PL); } } catch(e){}
   if (cb) PLwait.push(cb); if (PLwait.length > 1) return;
-  fetch(PRODS).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; try { set('dv_prods', JSON.stringify({ t: Date.now(), d: j })); } catch(e){} PL = buildPL(j); })
+  fetch(PRODS).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; try { set('dv_prods2', JSON.stringify({ t: Date.now(), d: j })); } catch(e){} PL = buildPL(j); })
     .catch(function(){ PL = PL || []; }).then(function(){ var w = PLwait; PLwait = []; w.forEach(function(f){ f(PL); }); });
 }
 var FIN = { 'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ' };
