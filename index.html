@@ -89,7 +89,7 @@ header{position:relative}
 .mic2{flex:0 0 auto;background:#161616;color:#fff;border:1px solid #40af49;border-radius:12px;padding:0 12px;font-size:20px;cursor:pointer}
 .mic2.rec{background:#e53935;border-color:#e53935}
 .hint{color:#bdbdbd;font-size:14px;margin:4px 0 0}
-.acl{margin-top:6px;border:1px solid #2c2c2c;border-radius:12px;overflow:hidden;background:#141414}
+.acl{margin-top:6px;border:1px solid #2c2c2c;border-radius:12px;overflow-x:hidden;overflow-y:auto;max-height:50vh;max-height:45dvh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#141414}
 .acl button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #262626;color:#fff;padding:10px 12px;font-size:16px;font-family:inherit;cursor:pointer}
 .acl button b{color:#5ed266}
 .acl button small{display:block;color:#a8a8a8;font-size:13px;margin-top:2px}
@@ -508,7 +508,7 @@ function ph(s){ return nz(s).replace(/[אהויע\s]/g, '').replace(/(.)\1+/g, '
 function buildPL(j){
   var out = [], byName = {};
   (j && j.prods || []).forEach(function(p){ var it = { sku: '', name: p.p, sub: p.d || '', f: p.f || '', key: p.p + ' ' + (p.a || '') }; byName[nz(p.p)] = it; out.push(it); });
-  var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, prod: s.p || '', name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
+  var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, d: s.d || '', prod: s.p || '', name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
   skus.concat(out).forEach(function(it){ it.n = nz(it.key + ' ' + it.sub); it.p = ph(it.key + ' ' + it.sub); it.nn = nz(it.sku + ' ' + it.name); it.w = it.nn.split(' '); it.wa = it.n.split(' '); });
   return skus.concat(out);
 }
@@ -516,7 +516,7 @@ function searchPL(q, max, noSku){
   var toks = nz(q).split(' ').filter(function(t){ return t; }); if (!toks.length || !PL) return [];
   var res = [];
   for (var i = 0; i < PL.length; i++) {
-    var it = PL[i], sc = 0, miss = 0; if (noSku && it.sku) continue;
+    var it = PL[i], sc = 0, miss = 0; if (noSku === 'only' ? !it.sku : (noSku && it.sku)) continue;
     // whole word in the product name counts most ("לסטופלקס st" → LASTOFLEX ST first); short tokens must start a word
     for (var k = 0; k < toks.length; k++) { var t = toks[k], pt = ph(t), pre = function(w){ return w.indexOf(t) === 0; };
       if (it.w.indexOf(t) >= 0) sc += 8; else if (it.w.some(pre)) sc += 5; else if (t.length >= 3 && it.nn.indexOf(t) >= 0) sc += 4;
@@ -533,13 +533,13 @@ function acWidget(root, opt){
   var st = { sku: '', desc: '', f: '', picked: false };
   function show(q, from){
     if (!PL) { loadProducts(function(){ show(q, from); }); return; }
-    var r = q.trim().length >= 2 ? searchPL(q, 10, opt.noSku) : [];
+    var r = q.trim().length >= 2 ? (opt.sap ? searchPL(q, 25, 'only') : searchPL(q, 10, opt.noSku)) : [];
     if (!q.trim()) { list.style.display = 'none'; return; }
-    var h = r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b>' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '') + '</button>'; }).join('');
+    var h = r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b dir="ltr">' + esc(it.sku) + '</b> · ' : '') + (opt.sap && it.d ? esc(it.d) : esc(it.name) + (it.sub ? '<small>' + esc(it.sub) + '</small>' : '')) + '</button>'; }).join('');
     h += '<button type="button" class="free">✍️ לא מצאתי – אכתוב בעצמי</button>';
     list.innerHTML = h; list.style.display = 'block'; lift(from === 'sku' && skuI ? skuI : descI);
     var bs = list.querySelectorAll('button[data-i]');
-    for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; if (skuI) skuI.value = it.sku || (from === 'sku' ? skuI.value : ''); descI.value = it.name; st.f = it.f; st.picked = true; list.style.display = 'none'; pick.style.display = 'block'; pick.textContent = '✔ נבחר: ' + (it.sku ? it.sku + ' – ' : '') + it.name + (it.f ? ' (יש מפרט)' : ''); if (opt.onPick) opt.onPick(it); };
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; if (skuI) skuI.value = it.sku || (from === 'sku' ? skuI.value : ''); descI.value = (opt.sap && it.d) ? it.d : it.name; st.f = it.f; st.picked = true; list.style.display = 'none'; pick.style.display = 'block'; pick.textContent = '✔ נבחר: ' + (it.sku ? it.sku + ' – ' : '') + it.name + (it.f ? ' (יש מפרט)' : ''); if (opt.onPick) opt.onPick(it); };
     list.querySelector('.free').onclick = function(){ list.style.display = 'none'; st.picked = false; st.f = ''; pick.style.display = 'block'; pick.textContent = '✍️ כתיבה חופשית – ממלאים ' + (skuI ? 'מק״ט ו/או תיאור' : 'את שם המוצר') + ' בעצמכם'; (from === 'sku' ? descI : (skuI || descI)).focus(); };
   }
   function lift(el){ setTimeout(function(){ try { el.closest('.fr').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch(e){} }, 350); }
@@ -565,17 +565,17 @@ X.expiry = function(){
     field('כמות משוערת', 'eQ', { ph: 'למשל: כ-40 קרטונים', hint: 'אין צורך לדייק – הערכה מספיקה.' }) +
     '<label class="fl">מצב</label>' + btnGroup('eS', STATE_BTNS, { e0: 'red', e1: 'red', e2: 'red', e3: 'red' }) +
     field('הערה (לא חובה)', 'eN', { area: true, ph: 'אצווה, מיקום במחסן…' }) + '<button class="send2" type="button"></button>');
-  var ac = acWidget(r), s = radio(r, 'eS'); addMics(r);
+  var ac = acWidget(r, { sap: true }), s = radio(r, 'eS'); addMics(r);
   submitBtn(r, 'שליחה לסוכנים', function(){ var p = ac.get(), q = $('eQ').value.trim(); if (!p.sku && !p.desc) return alert('בחרו או כתבו מוצר'); if (!q) return alert('כתבו כמות משוערת'); if (!s()) return alert('בחרו מצב'); return api('expiry', { sku: p.sku, desc: p.desc, qty: q, state: s(), note: $('eN').value.trim() }); });
 };
 X.stockerr = function(){
   var r = openOv('📋 טעות במלאי', '<p class="hint">נשלח להילה ולנועה זיו.</p>' + acHtml(true) + field('כמות בפועל במחסן', 'sQ', { ph: 'כמה יש בפועל' }) + field('הערה (לא חובה)', 'sN', { area: true, ph: 'מה רואים במערכת, מיקום…' }) + '<button class="send2" type="button"></button>');
-  var ac = acWidget(r); addMics(r);
+  var ac = acWidget(r, { sap: true }); addMics(r);
   submitBtn(r, 'שליחה', function(){ var p = ac.get(), q = $('sQ').value.trim(); if (!p.sku && !p.desc) return alert('בחרו או כתבו מוצר'); if (!q) return alert('כתבו כמות בפועל'); return api('stock_error', { sku: p.sku, desc: p.desc, qty: q, note: $('sN').value.trim() }); });
 };
 X.skufind = function(){
   var r = openOv('🔎 איתור מק״ט לטופס ההחזרה', '<p class="hint">מחפשים ובוחרים, לוחצים "העתקה" ומדביקים בשדה המוצר בטופס ההחזרה (לחיצה ארוכה ← הדבק). בטופס עצמו אפשר לדבר דרך מיקרופון המקלדת.</p>' + acHtml(true) + '<button class="send2" type="button">📋 העתקה</button>');
-  var ac = acWidget(r); addMics(r);
+  var ac = acWidget(r, { sap: true }); addMics(r);
   r.querySelector('.send2').onclick = function(){ var p = ac.get(), t = [p.sku, p.desc].filter(function(x){ return x; }).join(' – '); if (!t) return; var done = function(){ alert('✅ הועתק: ' + t); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ prompt('העתיקו:', t); }); else prompt('העתיקו:', t); };
 };
 X.stock = function(){
@@ -659,7 +659,7 @@ X.returns = function(){
   var gPick = photoWire('rG', 3), pPick = photoWire('rP', 1);
   var co = radio(r, 'rCo'), re = radio(r, 'rRe'), rq = radio(r, 'rRq'), ex = radio(r, 'rEx'), ur = radio(r, 'rUr');
   r.querySelector('#rCo button[data-v="דבטק"]').click(); r.querySelector('#rUr button[data-v="רגיל"]').click();
-  var acs = [1, 2, 3].map(function(n){ var box = document.createElement('div'); box.appendChild($('rp' + n)); var w = acWidget(box); r.querySelector('#rAdd').parentNode.insertBefore(box, r.querySelector('#rAdd')); return w; });
+  var acs = [1, 2, 3].map(function(n){ var box = document.createElement('div'); box.appendChild($('rp' + n)); var w = acWidget(box, { sap: true }); r.querySelector('#rAdd').parentNode.insertBefore(box, r.querySelector('#rAdd')); return w; });
   addMics(r);
   var shown = 1; $('rAdd').onclick = function(){ if (shown < 3) { shown++; $('rp' + shown).style.display = 'block'; } if (shown >= 3) this.style.display = 'none'; };
   r.querySelectorAll('#rRe button').forEach(function(b){ b.addEventListener('click', function(){ $('rGl').textContent = this.getAttribute('data-v') === 'בעיית איכות' ? '📷 צילום הסחורה – חובה בבעיית איכות (עד 3)' : '📷 צילום הסחורה (לא חובה, עד 3)'; }); });
