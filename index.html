@@ -375,7 +375,7 @@ function openPanel(c){
   h += '<button class="big nx" data-x="stock">📦 מלאי תקוע<small>רשימת הסחורה שצריך להוציא + סימון "יצא"</small></button>';
   if (c === 'manage') {
     h += '<button class="big nx" data-x="broadcast" style="border-color:#ffd54f">📢 הודעה חשובה<small>לכל המשתמשים או לסוכנים בלבד – באפליקציה + התראה</small></button>';
-    h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 עדכון מבצע השבוע<small>מוצר, טקסט ותאריך סיום – הסוכנים מקבלים חלון קופץ</small></button>';
+    h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 מבצעים<small>מבצע חדש, עריכה וסיום – כמה מבצעים במקביל</small></button>';
     h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (ניסוי)<small>שאלה מקצועית – התשובה מגיעה להודעות תוך כמה דקות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
@@ -494,13 +494,19 @@ function micFor(inp){
 function addMics(root){ var fs = root.querySelectorAll('.fr'); for (var i = 0; i < fs.length; i++) { var inp = fs[i].querySelector('input:not([type=date]):not([inputmode=numeric]),textarea'); if (inp && !fs[i].querySelector('.mic2') && !fs[i].hasAttribute('data-nomic')) { var m = micFor(inp); if (m) fs[i].appendChild(m); } } }
 function field(label, id, opt){ opt = opt || {}; var t = opt.area ? '<textarea id="' + id + '" placeholder="' + esc(opt.ph || '') + '"></textarea>' : '<input id="' + id + '" ' + (opt.type ? 'type="' + opt.type + '" ' : '') + (opt.num ? 'inputmode="decimal" ' : '') + 'placeholder="' + esc(opt.ph || '') + '" autocomplete="off">'; return '<label class="fl" for="' + id + '">' + label + '</label><div class="fr"' + (opt.nomic ? ' data-nomic' : '') + '>' + t + '</div>' + (opt.hint ? '<p class="hint">' + opt.hint + '</p>' : ''); }
 // ---------- product / SKU autocomplete (list loaded once a day, search on the phone) ----------
-var PL = null, PLwait = [];
+var PL = null, PLwait = [], PLfail = 0;
+// 8.12.2026: a bad answer (e.g. while the n8n workflow is being updated) was cached for a whole day → no suggestions.
+// Now only a real product list is cached; on failure nothing is cached and the next keystroke tries again (at most every 15 seconds).
+function prodsOk(d){ return !!(d && Array.isArray(d.prods) && d.prods.length > 20); }
 function loadProducts(cb){
   if (PL) return cb && cb(PL);
-  try { var c = JSON.parse(get('dv_prods2') || 'null'); if (c && c.t > Date.now() - 86400000 && c.d) { PL = buildPL(c.d); return cb && cb(PL); } } catch(e){}
+  try { var c = JSON.parse(get('dv_prods2') || 'null'); if (c && c.t > Date.now() - 86400000 && prodsOk(c.d)) { PL = buildPL(c.d); return cb && cb(PL); } } catch(e){}
+  if (Date.now() - PLfail < 15000) return;
   if (cb) PLwait.push(cb); if (PLwait.length > 1) return;
-  fetch(PRODS).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; try { set('dv_prods2', JSON.stringify({ t: Date.now(), d: j })); } catch(e){} PL = buildPL(j); })
-    .catch(function(){ PL = PL || []; }).then(function(){ var w = PLwait; PLwait = []; w.forEach(function(f){ f(PL); }); });
+  fetch(PRODS, { cache: 'no-store' }).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0]; if (!prodsOk(j)) throw 0; try { set('dv_prods2', JSON.stringify({ t: Date.now(), d: j })); } catch(e){} PL = buildPL(j); })
+    .catch(function(){ PLfail = Date.now(); }).then(function(){ var w = PLwait; PLwait = [];
+      if (PL) w.forEach(function(f){ f(PL); });
+      else setTimeout(function(){ PLfail = 0; w.forEach(function(f){ loadProducts(f); }); }, 15500); });   // try again by itself
 }
 var FIN = { 'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ' };
 function nz(s){ return String(s || '').toLowerCase().replace(/[֑-ׇ]/g, '').replace(/[ךםןףץ]/g, function(c){ return FIN[c]; }).replace(/["'״׳`\-–_.,\/()+:;]/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -608,18 +614,33 @@ X.price = function(){
     if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('pP').value.trim()) return alert('כתבו מחיר נדרש'); if (mode === 'customer' && !$('pC').value.trim()) return alert('כתבו שם לקוח');
     return api('price', { mode: mode, customer: $('pC').value.trim(), product: p.desc || p.sku, sku: p.sku, qty: $('pQ').value.trim(), qty_unit: u(), price: $('pP').value.trim(), note: $('pN').value.trim(), agent_name: a }); });
 };
-// ---------- management: weekly promo ----------
+// ---------- management: promos (several in parallel, 8.12.2026) ----------
+function promoUntilTxt(p){ return p.until ? p.until.split('-').reverse().slice(0, 2).join('.') : ''; }
 X.promo = function(){
-  var r = openOv('🔥 עדכון מבצע השבוע', '<div id="curP"></div>' + acHtml(false, 'מוצר במבצע') + '<p class="hint">בחירה מהרשימה מצרפת את המפרט הטכני אוטומטית (לשיתוף "מבצע + מפרט").</p>' +
+  var r = openOv('🔥 מבצעים', '<div id="curP"><p class="hint">טוען מבצעים פעילים…</p></div><h3 style="margin-top:18px">➕ מבצע חדש</h3>' + acHtml(false, 'מוצר במבצע') + '<p class="hint">בחירה מהרשימה מצרפת את המפרט הטכני אוטומטית (לשיתוף "מבצע + מפרט"). המבצעים הקיימים נשארים פעילים.</p>' +
     field('טקסט המבצע', 'prT', { area: true, ph: 'מה המבצע, מחיר, תנאים…' }) + field('תאריך סיום', 'prU', { type: 'date', nomic: true }) +
     '<label class="fl"><input type="checkbox" id="prM" checked> לשלוח מייל טיזר לסוכנים (עם קוד הכניסה וכפתור התקנה)</label>' + '<button class="send2" type="button"></button>');
   var d = new Date(Date.now() + 7 * 86400000); $('prU').value = d.toISOString().slice(0, 10);
   var spec = { f: '', name: '' }; var ac = acWidget(r, { onPick: function(it){ spec = { f: it.f, name: it.name }; } }); addMics(r);
-  api('promo_get').then(function(j){ var p = j && j.promo; if (!p) return; $('curP').innerHTML = '<div class="promo"><h3>מבצע פעיל: ' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (p.test ? '<p class="meta">🧪 מצב בדיקה – רק ניהול רואה</p>' : '') + '<div class="act"><button class="x" type="button" id="prEnd">⛔ סיום המבצע</button></div></div>';
-    $('prEnd').onclick = function(){ if (!confirm('לסיים את המבצע?')) return; api('promo_end').then(function(){ $('curP').innerHTML = '<div class="okmsg">המבצע הסתיים</div>'; }); }; });
-  submitBtn(r, 'פרסום המבצע', function(){ var p = ac.get(); if (!p.desc) return alert('בחרו מוצר'); if (!$('prT').value.trim()) return alert('כתבו טקסט למבצע');
+  function list(){ api('promo_get').then(function(j){ var c = $('curP'); if (!c) return; var pl = (j && j.promos) || (j && j.promo ? [j.promo] : []);
+    if (!pl.length) { c.innerHTML = '<p class="hint">אין כרגע מבצעים פעילים.</p>'; return; }
+    c.innerHTML = '<h3>מבצעים פעילים (' + pl.length + ')</h3>' + pl.map(function(p){ var u = promoUntilTxt(p);
+      return '<div class="promo" data-id="' + esc(p.id) + '"><h3>' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (u ? '<p class="meta">בתוקף עד ' + esc(u) + '</p>' : '') + (p.test ? '<p class="meta">🧪 מצב בדיקה – רק ניהול רואה</p>' : '') +
+        '<div class="act"><button type="button" class="pe">✏️ עריכה</button><button class="x pend" type="button">⛔ סיום</button></div></div>'; }).join('');
+    c.onclick = function(e){ var t = e.target, box = t.closest && t.closest('.promo'); if (!box) return; var id = box.getAttribute('data-id'), p = pl.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+      if (t.classList.contains('pend')) { if (!confirm('לסיים את המבצע "' + p.product + '"?')) return; t.disabled = true; api('promo_end', { id: id }).then(function(){ list(); refreshMe(); }); }
+      if (t.classList.contains('pe')) X.promoEdit(p); };
+  }).catch(function(){ var c = $('curP'); if (c) c.innerHTML = '<p class="err">⚠️ אין חיבור כרגע.</p>'; }); }
+  list();
+  submitBtn(r, 'פרסום מבצע חדש', function(){ var p = ac.get(); if (!p.desc) return alert('בחרו מוצר'); if (!$('prT').value.trim()) return alert('כתבו טקסט למבצע');
     var f = (spec.name === p.desc) ? spec.f : p.f;
     return api('promo_set', { product: p.desc, text: $('prT').value.trim(), until: $('prU').value, spec_id: f || '', spec_name: f ? p.desc : '', teaser: $('prM').checked }); });
+};
+X.promoEdit = function(p){
+  var r = openOv('✏️ עריכת מבצע', '<div class="promo"><h3>' + esc(p.product) + '</h3></div>' + field('טקסט המבצע', 'peT', { area: true }) + field('תאריך סיום', 'peU', { type: 'date', nomic: true }) +
+    '<p class="hint">השינוי מתעדכן אצל הסוכנים באפליקציה, בלי מייל חוזר ובלי חלון קופץ חדש.</p><button class="send2" type="button"></button>', X.promo);
+  $('peT').value = p.text || ''; $('peU').value = p.until || ''; addMics(r);
+  submitBtn(r, 'שמירת השינויים', function(){ if (!$('peT').value.trim()) return alert('כתבו טקסט למבצע'); return api('promo_edit', { id: p.id, text: $('peT').value.trim(), until: $('peU').value }); });
 };
 // ---------- returns form as an app screen (same process as the n8n form: emails, approvals, Drive log) ----------
 var RET_API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-returns-submit'; // workflow "דבטק – החזרות: טופס מסך באפליקציה"
@@ -794,7 +815,7 @@ function refreshBell(){
   var bell = $('bell'); bell.style.display = show ? 'block' : 'none'; bell.innerHTML = '🔔' + (n ? '<span class="bd">' + n + '</span>' : '');
   var tm = $('tMsgs'); if (tm) tm.innerHTML = '🔔 הודעות' + (n ? '<span class="bd">' + n + '</span>' : '');
   var pb = document.querySelector('#panel [data-x=msgs]'); if (pb) { var old = pb.querySelector('.bd'); if (old) old.parentNode.removeChild(old); if (n) { var s = document.createElement('span'); s.className = 'bd'; s.textContent = n; pb.insertBefore(s, pb.firstChild.nextSibling); } }
-  var tp = $('tPromo'); if (tp) tp.style.display = (meInfo && meInfo.promo) ? 'block' : 'none';
+  var tp = $('tPromo'), np = promoList().length; if (tp) { tp.style.display = np ? 'block' : 'none'; tp.textContent = np > 1 ? '🔥 מבצעים (' + np + ')' : '🔥 מבצע'; }
   var ts = $('tStock'); if (ts) ts.innerHTML = '📦 מלאי תקוע' + (meInfo && meInfo.open_stock ? '<span class="bd" style="background:#ef6c00">' + meInfo.open_stock + '</span>' : '');
   try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch(e){}
 }
@@ -816,28 +837,42 @@ function refreshMe(){
 }
 function promoHtml(p){ var u = p.until ? p.until.split('-').reverse().slice(0, 2).join('.') : ''; return '<div class="promo"><h3>🔥 ' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (u ? '<p class="meta">בתוקף עד ' + esc(u) + '</p>' : '') + (p.test ? '<p class="meta">🧪 מצב בדיקה – הסוכנים עוד לא רואים</p>' : '') + '</div>'; }
 function promoShareText(p){ var u = p.until ? ' (בתוקף עד ' + p.until.split('-').reverse().slice(0, 2).join('.') + ')' : ''; return '🔥 מבצע דבטק: ' + p.product + '\n' + p.text + u; }
-X.promoView = function(){
-  if (!isStandalone()) return X.install(true);
-  var p = meInfo && meInfo.promo; if (!p) return alert('אין כרגע מבצע פעיל');
-  var r = openOv('🔥 מבצע השבוע', promoHtml(p) + '<div class="btns"><button type="button" id="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" id="shPS">📤 שיתוף מבצע + מפרט (2 שלבים)</button>' : '') + '</div><button class="send2" type="button" id="prOk">סגירה</button>');
-  $('prOk').onclick = closeOv;
-  $('shP').onclick = function(){ var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
-  // WhatsApp drops the text when a file is shared with it → two steps: text first, then the spec (same chat)
-  if ($('shPS')) $('shPS').onclick = function(){ var b = this, t = promoShareText(p);
+function promoList(){ return (meInfo && (meInfo.promos || (meInfo.promo ? [meInfo.promo] : []))) || []; }
+function promoSeen(){ try { return JSON.parse(get('dv_promo_seen2') || '[]'); } catch(e){ return []; } }
+// share buttons for one promo card (WhatsApp drops the text when a file is shared with it → two steps: text first, then the spec)
+function wirePromoShare(box, p){
+  box.querySelector('.shP').onclick = function(){ var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
+  var bs = box.querySelector('.shPS'); if (!bs) return;
+  bs.onclick = function(){ var b = this, t = promoShareText(p);
     var fileP = fetch(FILE + encodeURIComponent(p.spec_id)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, p.product + '.pdf'), { type: bl.type || 'application/pdf' }); }); });
     fileP.catch(function(){});
-    function step2(){ b.outerHTML = '<button type="button" id="shPS2" style="background:#40af49;color:#fff;font-weight:bold">📄 שלב 2: שליחת המפרט לאותו צ\'אט</button>';
-      $('shPS2').onclick = function(){ var b2 = this, old = b2.textContent; b2.textContent = '⏳ מכין…'; b2.disabled = true;
+    function step2(){ var b2 = document.createElement('button'); b2.type = 'button'; b2.style.cssText = 'background:#40af49;color:#fff;font-weight:bold'; b2.textContent = '📄 שלב 2: שליחת המפרט לאותו צ\'אט'; b.parentNode.replaceChild(b2, b);
+      b2.onclick = function(){ var old = b2.textContent; b2.textContent = '⏳ מכין…'; b2.disabled = true;
         fileP.then(function(f){ if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: p.product }); location.href = FILE + encodeURIComponent(p.spec_id); })
           .catch(function(e){ if (e && e.name === 'AbortError') return; alert('⚠️ לא הצלחתי להכין את המפרט לשיתוף.'); }).then(function(){ b2.textContent = old; b2.disabled = false; }); }; }
     if (navigator.share) navigator.share({ text: t }).then(step2).catch(function(e){ if (!e || e.name !== 'AbortError') step2(); });
     else { step2(); location.href = 'https://wa.me/?text=' + encodeURIComponent(t); } };
+}
+X.promoView = function(newIds){
+  if (!isStandalone()) return X.install(true);
+  var pl = promoList(); if (!pl.length) return alert('אין כרגע מבצע פעיל');
+  newIds = newIds || [];
+  // new promos first
+  pl = pl.filter(function(p){ return newIds.indexOf(p.id) >= 0; }).concat(pl.filter(function(p){ return newIds.indexOf(p.id) < 0; }));
+  var r = openOv(pl.length > 1 ? '🔥 מבצעים פעילים (' + pl.length + ')' : '🔥 מבצע', pl.map(function(p, i){
+    return '<div class="pbox" data-i="' + i + '">' + promoHtml(p).replace('<h3>🔥 ', '<h3>' + (newIds.indexOf(p.id) >= 0 ? '<span style="display:inline-block;padding:0 7px;margin-left:6px;border-radius:10px;background:#e53935;color:#fff;font-size:12px;font-weight:800;line-height:20px">חדש</span>' : '') + '🔥 ') +
+      '<div class="btns" style="margin-bottom:16px"><button type="button" class="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" class="shPS">📤 שיתוף מבצע + מפרט (2 שלבים)</button>' : '') + '</div></div>'; }).join('') + '<button class="send2" type="button" id="prOk">סגירה</button>');
+  $('prOk').onclick = closeOv;
+  var bx = r.querySelectorAll('.pbox'); for (var i = 0; i < bx.length; i++) wirePromoShare(bx[i], pl[+bx[i].getAttribute('data-i')]);
 };
 function maybePromoPopup(){
-  var p = meInfo && meInfo.promo; if (!p || curScreen !== 'chat' || ov.style.display === 'block') return;
-  if (get('dv_promo_seen') === p.id) return;
-  if (!isStandalone()) { if (get('dv_promo_teased') === p.id) return; set('dv_promo_teased', p.id); return X.install(true); }
-  set('dv_promo_seen', p.id); X.promoView();
+  var pl = promoList(); if (!pl.length || curScreen !== 'chat' || ov.style.display === 'block') return;
+  var seen = promoSeen(), old = get('dv_promo_seen'); if (old && seen.indexOf(old) < 0) seen.push(old);
+  var fresh = pl.filter(function(p){ return seen.indexOf(p.id) < 0; }).map(function(p){ return p.id; }); if (!fresh.length) return;
+  if (!isStandalone()) { var tz = get('dv_promo_teased'); if (tz && fresh.indexOf(tz) >= 0 && fresh.length === 1) return; set('dv_promo_teased', fresh[0]); return X.install(true); }
+  // remember only promos that still run (keeps the list short)
+  set('dv_promo_seen2', JSON.stringify(pl.map(function(p){ return p.id; })));
+  X.promoView(fresh);
 }
 // ---------- install gate (the promo is shown only inside the installed app) ----------
 var deferredPrompt = null;
