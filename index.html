@@ -124,6 +124,7 @@ body:not(.beta) #sugg{display:none!important}
 #sugg button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sugg button small{display:none}
 #sugg .sh{padding:6px 12px;color:#9be3a0;font-size:13px}
+#sugg{box-shadow:0 -6px 18px rgba(0,0,0,.6);border-top:2px solid #40af49}
 .acw .fr{scroll-margin-top:76px}
 .row{scrollbar-width:none}.row::-webkit-scrollbar{display:none}
 /* while typing (keyboard open) the button rows step aside so the product suggestions have room */
@@ -909,13 +910,23 @@ function chatSugg(){
   var seen = {}, r = searchPL(q, 60, !skuQ).filter(function(it){ if (/מפרט מכירה|גיליון רגולציה|TDS ENG|lastoflex\s*ms/i.test(it.name)) return false; var k = it.sku ? (it.prod ? nz(it.prod) : 'n:' + nz(it.name)) : nz(it.name); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 15);
   if (!r.length) return hideSugg();
   sugg.innerHTML = '<div class="sh">בחרו מוצר – או המשיכו לכתוב ולחצו שלח</div>' + r.map(function(it, i){ return '<button type="button" data-i="' + i + '">' + (it.sku ? '<b dir="ltr">' + esc(it.sku) + '</b> · ' : '') + esc(it.name) + (it.sku ? (it.prod ? '' : '<small>אין עדיין קבצים בבוט</small>') : (it.sub ? '<small>' + esc(it.sub) + '</small>' : '')) + '</button>'; }).join('');
-  sugg.style.display = 'block'; fitSugg();
+  sugg.style.display = 'block'; fitSugg(); setTimeout(fitSugg, 350); setTimeout(fitSugg, 800);
   var bs = sugg.querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ var it = r[+this.getAttribute('data-i')]; hideSugg(); send(it.sku ? (it.prod || it.sku) : it.name); };
   msgs.scrollTop = msgs.scrollHeight;
 }
 // keep the suggestion list inside the space above the keyboard (6.12.2026: long SKU lists slid under the keyboard)
-function fitSugg(){ var vv = window.visualViewport, h = vv ? vv.height : window.innerHeight, f = document.querySelector('footer'), fh = f ? f.offsetHeight : 60; sugg.style.maxHeight = Math.max(110, Math.floor(h * 0.55) - fh) + 'px'; }
-if (window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if (sugg.style.display === 'block') { fitSugg(); msgs.scrollTop = msgs.scrollHeight; } });
+// 8.12.2026: the list is pinned right above the typing line and inside the part of the screen the keyboard leaves visible
+// (before, on some phones the keyboard covered it and the options could not be seen)
+function fitSugg(){
+  var f = document.querySelector('footer'); if (!f || sugg.style.display !== 'block') return;
+  var vv = window.visualViewport, vTop = vv ? vv.offsetTop : 0, vH = vv ? vv.height : window.innerHeight;
+  var fr = f.getBoundingClientRect(), anchor = Math.min(fr.top, vTop + vH - fr.height), ap = ($('app') || document.body).getBoundingClientRect();
+  sugg.style.position = 'fixed'; sugg.style.zIndex = '60'; sugg.style.left = ap.left + 'px'; sugg.style.width = ap.width + 'px';
+  sugg.style.bottom = Math.max(0, window.innerHeight - anchor) + 'px';
+  sugg.style.maxHeight = Math.max(130, Math.min(Math.floor(anchor - vTop - 8), Math.floor(vH * 0.62))) + 'px';
+}
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitSugg); window.visualViewport.addEventListener('scroll', fitSugg); }
+window.addEventListener('resize', fitSugg);
 inp.addEventListener('input', chatSugg);
 inp.addEventListener('focus', function(){ if (authed) document.body.classList.add('kbd'); chatSugg(); setTimeout(function(){ msgs.scrollTop = msgs.scrollHeight; }, 400); });
 inp.addEventListener('blur', function(){ setTimeout(function(){ if (document.activeElement !== inp) { document.body.classList.remove('kbd'); hideSugg(); } }, 250); });
