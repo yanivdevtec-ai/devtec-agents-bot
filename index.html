@@ -934,7 +934,7 @@ sugg.addEventListener('mousedown', function(e){ e.preventDefault(); });   // tap
 // ---------- start ----------
 function appStart(){
   refreshMe();
-  setInterval(function(){ if (document.visibilityState === 'visible') refreshMe(); }, 120000);
+  // no periodic polling (saves n8n executions) – refresh on open and on return to the app; urgent alerts arrive by Web Push
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshMe(); });
   var q = ''; try { q = new URLSearchParams(location.search); } catch(e){}
   if (q && q.get('install') === '1' && !isStandalone()) setTimeout(function(){ X.install(true); }, 300);
