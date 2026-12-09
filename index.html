@@ -262,7 +262,7 @@ function send(text, label){
     send.mgTried = true; inp.value = '';
     fetch(LOGIN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: 'manage', code: text.replace(/\s/g, ''), sid: sid }) })
       .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {};
-        if (j.ok) { saveCat('manage', j.name, j.ticket); add('bot', md('✅ קוד ניהול נכון! הכול פתוח – גם הבוט וגם מסך הניהול (⇄ כניסה אחרת).')); refreshMe(); }
+        if (j.ok) { saveCat('manage', j.name, j.ticket); add('bot', md('✅ קוד ניהול נכון! הכול פתוח – גם הבוט וגם מסך הניהול (⇄ כניסה אחרת).')); refreshMe(true); }
         else send(text); })
       .catch(function(){ send(text); }).then(function(){ send.mgTried = false; });
     return;
@@ -276,7 +276,7 @@ function send(text, label){
       var out = tidy(String(j.output || j.text || 'לא התקבלה תשובה, נסו שוב.'));
       if (j.token) saveTok(String(j.token));
       t.className = 'm bot'; t.innerHTML = (!authed && /קוד/.test(out) && !/קוד נכון/.test(out)) ? '<span class="lock">' + esc(out) + '</span>' : md(out);
-      if (/קוד נכון/.test(out)) { authed = true; set('dv_ok','1'); showBar(); refreshMe(); }
+      if (/קוד נכון/.test(out)) { authed = true; set('dv_ok','1'); showBar(); refreshMe(true); }
       if (/קוד גישה/.test(out) && !/קוד נכון/.test(out)) { authed = false; set('dv_ok','0'); clearTok(); showBar(); }
       if (/לשלוח גם\?/.test(out)) {
         var w = document.createElement('div'); w.className = 'inl';
@@ -442,7 +442,7 @@ function doLogin(){
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (Array.isArray(j)) j = j[0] || {};
-      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); if (isCol) openCollect(); else openPanel(pendingCat); }
+      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); meLast = 0; if (isCol) openCollect(); else openPanel(pendingCat); }
       else { $('loginErr').textContent = j.msg || '❌ קוד שגוי, נסו שוב.'; $('codeIn').value = ''; }
     })
     .catch(function(){ $('loginErr').textContent = '⚠️ אין חיבור כרגע. נסו שוב בעוד רגע.'; })
@@ -561,7 +561,7 @@ function acHtml(withSku, label){ return '<div class="acw">' + (withSku ? field('
 function btnGroup(id, items, cls){ return '<div class="btns" id="' + id + '">' + items.map(function(x){ return '<button type="button" data-v="' + x[0] + '"' + (cls && cls[x[0]] ? ' class="' + cls[x[0]] + '"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div>'; }
 function radio(root, id){ var v = ''; var bs = root.querySelectorAll('#' + id + ' button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ for (var k = 0; k < bs.length; k++) bs[k].classList.remove('on'); this.classList.add('on'); v = this.getAttribute('data-v'); }; return function(){ return v; }; }
 function submitBtn(root, label, fn){ var b = root.querySelector('.send2'); b.textContent = label; b.onclick = function(){ if (b.disabled) return; var r = fn(); if (!r) return; b.disabled = true; var old = b.textContent; b.textContent = '⏳ שולח…';
-  r.then(function(j){ if (j && j.ok) { root.innerHTML = '<div class="okmsg">' + esc(j.msg || '✅ נשלח') + '</div><button class="send2" type="button" id="okClose">סגירה</button>'; $('okClose').onclick = closeOv; refreshMe(); }
+  r.then(function(j){ if (j && j.ok) { root.innerHTML = '<div class="okmsg">' + esc(j.msg || '✅ נשלח') + '</div><button class="send2" type="button" id="okClose">סגירה</button>'; $('okClose').onclick = closeOv; refreshMe(true); }
     else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); } })
    .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = false; b.textContent = old; }); }; }
 var STATE_BTNS = [['m3','3 חודשים ומעלה'],['m2','עוד כחודשיים'],['m1','עוד כחודש'],['e0','פג החודש'],['e1','פג לפני חודש'],['e2','פג לפני חודשיים'],['e3','פג לפני 3 חודשים'],['slow','🐢 סחורה לא זזה']];
@@ -629,7 +629,7 @@ X.promo = function(){
       return '<div class="promo" data-id="' + esc(p.id) + '"><h3>' + esc(p.product) + '</h3><p>' + esc(p.text) + '</p>' + (u ? '<p class="meta">בתוקף עד ' + esc(u) + '</p>' : '') + (p.test ? '<p class="meta">🧪 מצב בדיקה – רק ניהול רואה</p>' : '') +
         '<div class="act"><button type="button" class="pe">✏️ עריכה</button><button class="x pend" type="button">⛔ סיום</button></div></div>'; }).join('');
     c.onclick = function(e){ var t = e.target, box = t.closest && t.closest('.promo'); if (!box) return; var id = box.getAttribute('data-id'), p = pl.filter(function(x){ return x.id === id; })[0]; if (!p) return;
-      if (t.classList.contains('pend')) { if (!confirm('לסיים את המבצע "' + p.product + '"?')) return; t.disabled = true; api('promo_end', { id: id }).then(function(){ list(); refreshMe(); }); }
+      if (t.classList.contains('pend')) { if (!confirm('לסיים את המבצע "' + p.product + '"?')) return; t.disabled = true; api('promo_end', { id: id }).then(function(){ list(); refreshMe(true); }); }
       if (t.classList.contains('pe')) X.promoEdit(p); };
   }).catch(function(){ var c = $('curP'); if (c) c.innerHTML = '<p class="err">⚠️ אין חיבור כרגע.</p>'; }); }
   list();
@@ -826,8 +826,12 @@ $('tPrice').onclick = function(){ X.price(); };
 $('tStock').onclick = function(){ X.stock(); };
 $('tPromo').onclick = function(){ X.promoView(); };
 var meBusy = false;
-function refreshMe(){
-  if (meBusy) return; meBusy = true;
+// 9.12.2026: at most one check every 2 minutes (saves n8n executions); force = right after a real action (login, form sent, promo ended, push opened)
+var meLast = 0;
+function refreshMe(force){
+  if (meBusy) return;
+  if (force !== true && Date.now() - meLast < 120000) return;
+  meBusy = true; meLast = Date.now();
   api('whoami').then(function(j){
     if (j && typeof j.test === 'boolean') set('dv_live', j.test ? '0' : '1');
     if (j && j.grp === 'manage') set('dv_beta', '1');
@@ -939,7 +943,7 @@ function appStart(){
   var q = ''; try { q = new URLSearchParams(location.search); } catch(e){}
   if (q && q.get('install') === '1' && !isStandalone()) setTimeout(function(){ X.install(true); }, 300);
   if (location.hash === '#msgs' && curGroup()) setTimeout(X.msgs, 300);
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.open === 'msgs') { refreshMe(); X.msgs(); } });
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function(e){ if (e.data && e.data.open === 'msgs') { refreshMe(true); X.msgs(); } });
 }
 // start: saved warehouse/management entry → its screen; agents who already entered → chat as before; otherwise → choose category
 var start = catSaved();
