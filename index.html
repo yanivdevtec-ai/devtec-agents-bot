@@ -72,6 +72,7 @@ header{position:relative}
 .draft{padding:10px 0;border-top:1px solid #3a2222}
 .draft b{display:block;font-size:18px;color:#fff}
 .draft span{display:block;font-size:14px;color:#bdbdbd;margin:2px 0 8px}
+.draft .dexp{display:block;font-size:16px;font-weight:700;color:#ff5252;background:#3a0d0d;border:1px solid #e53935;border-radius:10px;padding:8px 10px;margin:4px 0 10px}
 .ddel{display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #e53935;background:#1a0d0d;color:#ff8a80;font-size:15px;font-family:inherit;cursor:pointer}
 .draft a{display:block;padding:12px;border-radius:12px;background:#40af49;color:#fff;font-size:17px;font-weight:700;text-align:center;text-decoration:none}
 /* ===== new: bell, overlay screens, autocomplete, mic ===== */
@@ -410,6 +411,7 @@ function loadDrafts(tk){
         var d = list[i] || {};
         var info = [d.company, fmtTime(d.started)].filter(function(x){ return x; }).map(esc).join(' · ');
         h += '<div class="draft"><b>' + esc(d.customer || 'לקוח') + '</b>' + (info ? '<span>' + info + '</span>' : '');
+        if (d.days_left !== undefined && d.days_left !== null && d.days_left !== '') { var dl = Number(d.days_left); h += '<div class="dexp">⚠️ טופס לא נשלח – ' + (dl <= 0 ? 'ייסגר אוטומטית היום' : dl === 1 ? 'ייסגר אוטומטית מחר' : 'ייסגר אוטומטית בעוד ' + dl + ' ימים') + (d.close_date ? ' (' + esc(d.close_date) + ')' : '') + '</div>'; }
         if (d.url && /^https?:\/\//i.test(d.url)) h += '<a href="' + esc(d.url) + '">להמשך הטופס</a><button type="button" class="ddel" data-u="' + esc(d.url) + '">🗑 מחיקת הטופס (לא חוזרים אליו)</button>';
         h += '</div>';
       }
