@@ -465,8 +465,10 @@ function isBeta(){ return get('dv_beta') === '1' || get('dv_live') === '1'; }
 function applyBeta(){ document.body.classList.toggle('beta', isBeta()); }
 function curGroup(){ var c = catSaved(); if (c === 'manage' || c === 'warehouse' || c === 'collect') return c; return authed ? 'agents' : ''; }
 function authObj(){ var o = {}; if (tok) o.tok = tok; var c = catSaved(); if (c) o.ticket = get('dv_ticket') || ''; return o; }
+function okName(a){ a = String(a || '').trim(); return !!a && a.length <= 25 && a.split(/\s+/).length <= 3 && !/\d/.test(a); }
+function agentName(){ var a = get('dv_agent') || ''; if (a && !okName(a)) { set('dv_agent', ''); return ''; } return a; }
 function api(action, data){
-  var b = data || {}; b.action = action; b.auth = authObj(); b.agent_name = get('dv_agent') || '';
+  var b = data || {}; b.action = action; b.auth = authObj(); b.agent_name = agentName();
   return fetch(API2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
 }
@@ -608,13 +610,13 @@ X.price = function(){
     '<div id="pCw" style="display:none">' + field('שם הלקוח', 'pC', { ph: 'שם הלקוח' }) + '</div>' + acHtml(true, 'מוצר') +
     '<div id="pQl"></div><div class="fr" data-nomic><input id="pQ" inputmode="decimal" placeholder="כמות"></div>' + btnGroup('pU', [['חודשי','בחודש'],['להזמנה','להזמנה']]) +
     field('מחיר נדרש', 'pP', { ph: 'למשל: 18 ₪ לשפופרת', nomic: true }) + field('הערה (לא חובה)', 'pN', { area: true, ph: 'מתחרה, פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
-  $('pA').value = get('dv_agent') || '';
+  $('pA').value = agentName();
   var ac = acWidget(r, { noSku: true }), u = radio(r, 'pU'), mode = 'market';
   var ms = r.querySelectorAll('#pM button');
   function setMode(m){ mode = m; for (var i = 0; i < ms.length; i++) ms[i].classList.toggle('on', ms[i].getAttribute('data-v') === m); $('pCw').style.display = m === 'customer' ? 'block' : 'none'; $('pQl').innerHTML = '<label class="fl">' + (m === 'customer' ? 'כמות מוערכת ללקוח' : 'כמות מוערכת בשוק') + '</label>'; }
   for (var i = 0; i < ms.length; i++) ms[i].onclick = function(){ setMode(this.getAttribute('data-v')); };
   setMode('market'); addMics(r);
-  submitBtn(r, 'שליחה ליניב, מור, נועה ועודד', function(){ var p = ac.get(), a = $('pA').value.trim(); if (a) set('dv_agent', a);
+  submitBtn(r, 'שליחה ליניב, מור, נועה ועודד', function(){ var p = ac.get(), a = $('pA').value.trim(); if (!okName(a)) return alert('כתבו בשדה "שם הסוכן" רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a);
     if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('pP').value.trim()) return alert('כתבו מחיר נדרש'); if (mode === 'customer' && !$('pC').value.trim()) return alert('כתבו שם לקוח');
     return api('price', { mode: mode, customer: $('pC').value.trim(), product: p.desc || p.sku, sku: p.sku, qty: $('pQ').value.trim(), qty_unit: u(), price: $('pP').value.trim(), note: $('pN').value.trim(), agent_name: a }); });
 };
@@ -627,10 +629,10 @@ X.shortage = function(){
     field('לקוח (לא חובה)', 'shC', { ph: 'שם הלקוח' }) +
     field('שווי משוער בש״ח (לא חובה)', 'shV', { ph: 'למשל: 5000', num: true, nomic: true }) +
     field('הערה (לא חובה)', 'shN', { area: true, ph: 'פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
-  $('shA').value = get('dv_agent') || '';
+  $('shA').value = agentName();
   var ac = acWidget(r, { sap: true }), u = radio(r, 'shU');
   addMics(r);
-  submitBtn(r, 'שליחה ליניב, מור ונועה', function(){ var p = ac.get(), a = $('shA').value.trim(); if (a) set('dv_agent', a);
+  submitBtn(r, 'שליחה ליניב, מור ונועה', function(){ var p = ac.get(), a = $('shA').value.trim(); if (!okName(a)) return alert('כתבו בשדה "שם הסוכן" רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a);
     if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('shQ').value.trim()) return alert('כתבו כמות שהפסדנו');
     return api('shortage', { product: p.desc || p.sku, sku: p.sku, qty: $('shQ').value.trim(), qty_unit: u(), supplier: $('shS').value.trim(), customer: $('shC').value.trim(), value: $('shV').value.trim(), note: $('shN').value.trim(), agent_name: a }); });
 };
