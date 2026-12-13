@@ -620,23 +620,19 @@ X.price = function(){
 };
 // ---------- agents: shortage / lost deal (13.12.2026) ----------
 X.shortage = function(){
-  var r = openOv('📉 חוסר במלאי – עסקה שהפסדנו', '<p class="hint">מוצר שהיה חסר והלקוח לא קנה בגללו. נשלח ליניב, מור, נועה ועודד.</p>' +
+  var r = openOv('📉 חוסר במלאי – עסקה שהפסדנו', '<p class="hint">מוצר שהיה חסר והלקוח לא קנה בגללו. נשלח ליניב, מור ונועה.</p>' +
     field('שם הסוכן', 'shA', { ph: 'השם שלך' }) + acHtml(true, 'מוצר') +
     '<label class="fl">כמות שהפסדנו</label><div class="fr" data-nomic><input id="shQ" inputmode="decimal" placeholder="למשל: 40"></div>' + btnGroup('shU', [['יח׳','יחידות'],['קרטונים','קרטונים'],['ק״ג','ק״ג'],['מטר','מטר']]) +
-    '<label class="fl">סיבה</label>' + btnGroup('shR', [['season','🌦️ עונתיות'],['supplier','🚚 ספק מעכב'],['other','אחר']]) +
-    '<div id="shSw" style="display:none">' + field('איזה ספק? (לא חובה)', 'shS', { ph: 'למשל: Soudal, Dow…' }) + '</div>' +
+    field('ספק שבגללו נתקענו (לא חובה)', 'shS', { ph: 'למשל: Soudal, Dow…' }) +
     field('לקוח (לא חובה)', 'shC', { ph: 'שם הלקוח' }) +
     field('שווי משוער בש״ח (לא חובה)', 'shV', { ph: 'למשל: 5000', num: true, nomic: true }) +
-    field('הערה', 'shN', { area: true, ph: 'לא חובה. בסיבה "אחר" – חובה לכתוב מה קרה' }) + '<button class="send2" type="button"></button>');
+    field('הערה (לא חובה)', 'shN', { area: true, ph: 'פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
   $('shA').value = get('dv_agent') || '';
-  var ac = acWidget(r, { noSku: true }), u = radio(r, 'shU'), rs = '';
-  var rb = r.querySelectorAll('#shR button');
-  for (var i = 0; i < rb.length; i++) rb[i].onclick = function(){ for (var k = 0; k < rb.length; k++) rb[k].classList.remove('on'); this.classList.add('on'); rs = this.getAttribute('data-v'); $('shSw').style.display = rs === 'supplier' ? 'block' : 'none'; };
+  var ac = acWidget(r, { noSku: true }), u = radio(r, 'shU');
   addMics(r);
-  submitBtn(r, 'שליחה ליניב, מור, נועה ועודד', function(){ var p = ac.get(), a = $('shA').value.trim(); if (a) set('dv_agent', a);
-    if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('shQ').value.trim()) return alert('כתבו כמות שהפסדנו'); if (!rs) return alert('בחרו סיבה');
-    if (rs === 'other' && !$('shN').value.trim()) return alert('בסיבה "אחר" כתבו בהערה מה קרה');
-    return api('shortage', { product: p.desc || p.sku, sku: p.sku, qty: $('shQ').value.trim(), qty_unit: u(), reason: rs, supplier: rs === 'supplier' ? $('shS').value.trim() : '', customer: $('shC').value.trim(), value: $('shV').value.trim(), note: $('shN').value.trim(), agent_name: a }); });
+  submitBtn(r, 'שליחה ליניב, מור ונועה', function(){ var p = ac.get(), a = $('shA').value.trim(); if (a) set('dv_agent', a);
+    if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('shQ').value.trim()) return alert('כתבו כמות שהפסדנו');
+    return api('shortage', { product: p.desc || p.sku, sku: p.sku, qty: $('shQ').value.trim(), qty_unit: u(), supplier: $('shS').value.trim(), customer: $('shC').value.trim(), value: $('shV').value.trim(), note: $('shN').value.trim(), agent_name: a }); });
 };
 // ---------- management: promos (several in parallel, 8.12.2026) ----------
 function promoUntilTxt(p){ return p.until ? p.until.split('-').reverse().slice(0, 2).join('.') : ''; }
