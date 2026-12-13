@@ -621,14 +621,14 @@ X.price = function(){
 // ---------- agents: shortage / lost deal (13.12.2026) ----------
 X.shortage = function(){
   var r = openOv('📉 חוסר במלאי – עסקה שהפסדנו', '<p class="hint">מוצר שהיה חסר והלקוח לא קנה בגללו. נשלח ליניב, מור ונועה.</p>' +
-    field('שם הסוכן', 'shA', { ph: 'השם שלך' }) + acHtml(true, 'מוצר') +
+    field('שם הסוכן', 'shA', { ph: 'השם שלך' }) + '<p class="hint">מקלידים מק״ט או תיאור (כולל צבע) ובוחרים מהרשימה.</p>' + acHtml(true) +
     '<label class="fl">כמות שהפסדנו</label><div class="fr" data-nomic><input id="shQ" inputmode="decimal" placeholder="למשל: 40"></div>' + btnGroup('shU', [['יח׳','יחידות'],['קרטונים','קרטונים'],['ק״ג','ק״ג'],['מטר','מטר']]) +
     field('ספק שבגללו נתקענו (לא חובה)', 'shS', { ph: 'למשל: Soudal, Dow…' }) +
     field('לקוח (לא חובה)', 'shC', { ph: 'שם הלקוח' }) +
     field('שווי משוער בש״ח (לא חובה)', 'shV', { ph: 'למשל: 5000', num: true, nomic: true }) +
     field('הערה (לא חובה)', 'shN', { area: true, ph: 'פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
   $('shA').value = get('dv_agent') || '';
-  var ac = acWidget(r, { noSku: true }), u = radio(r, 'shU');
+  var ac = acWidget(r, { sap: true }), u = radio(r, 'shU');
   addMics(r);
   submitBtn(r, 'שליחה ליניב, מור ונועה', function(){ var p = ac.get(), a = $('shA').value.trim(); if (a) set('dv_agent', a);
     if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('shQ').value.trim()) return alert('כתבו כמות שהפסדנו');
