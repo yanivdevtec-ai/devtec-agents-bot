@@ -891,7 +891,17 @@ X.promoView = function(newIds){
       '<div class="btns" style="margin-bottom:16px"><button type="button" class="shP">📤 שיתוף מבצע</button>' + (p.spec_id ? '<button type="button" class="shPS">📤 שיתוף מבצע + מפרט (2 שלבים)</button>' : '') + '</div></div>'; }).join('') + '<button class="send2" type="button" id="prOk">סגירה</button>');
   $('prOk').onclick = closeOv;
   var bx = r.querySelectorAll('.pbox'); for (var i = 0; i < bx.length; i++) wirePromoShare(bx[i], pl[+bx[i].getAttribute('data-i')]);
+  // 14.12.2026: log who saw which promo (popup = opened automatically, menu = agent tapped the promo button)
+  var ids = pl.map(function(p){ return p.id; }), src = newIds.length ? 'popup' : 'menu';
+  promoSeenLog(ids, src);
+  if (!agentName() && meInfo && meInfo.grp === 'agents') {
+    var nb = document.createElement('div');
+    nb.innerHTML = field('השם שלך (פעם אחת בלבד)', 'prName', { ph: 'למשל: יובל', nomic: true });
+    var ok = $('prOk'); ok.parentNode.insertBefore(nb, ok); ok.textContent = '✅ קראתי';
+    ok.onclick = function(){ var a = ($('prName').value || '').trim(); if (a) { if (!okName(a)) return alert('כתבו רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a); promoSeenLog(ids, src); } closeOv(); };
+  }
 };
+function promoSeenLog(ids, src){ try { api('promo_seen', { ids: ids, src: src }).catch(function(){}); } catch(e){} }
 function maybePromoPopup(){
   var pl = promoList(); if (!pl.length || curScreen !== 'chat' || ov.style.display === 'block') return;
   var seen = promoSeen(), old = get('dv_promo_seen'); if (old && seen.indexOf(old) < 0) seen.push(old);
