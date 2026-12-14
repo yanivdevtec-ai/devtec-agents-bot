@@ -684,7 +684,10 @@ X.returns = function(){
   function pb(n){ return '<div class="card" id="rp' + n + '"' + (n > 1 ? ' style="display:none"' : '') + '><h4>מוצר ' + n + (n > 1 ? ' (לא חובה)' : '') + '</h4>' +
     '<div class="acw" data-n="' + n + '">' + field('מק״ט', 'rS' + n, { ph: 'מקלידים מק״ט…' }).replace('<input id="rS' + n + '"', '<input id="rS' + n + '" class="acsku" dir="ltr"') + field('מוצר / תיאור', 'rD' + n, { ph: 'שם מוצר בעברית או באנגלית…' }).replace('<input id="rD' + n + '"', '<input id="rD' + n + '" class="acdesc"') + '<div class="acl" style="display:none"></div><div class="pick" style="display:none"></div></div>' +
     '<label class="fl">כמות</label><div class="fr" data-nomic><input id="rQ' + n + '" inputmode="decimal" placeholder="כמות"></div>' +
-    field('מס׳ אצווה' + (n === 1 ? ' (חובה)' : ''), 'rB' + n, { ph: 'למשל A5L85' }) + field('תאריך אצווה' + (n === 1 ? ' (חובה)' : ''), 'rT' + n, { type: 'date', nomic: true }) + '</div>'; }
+    field('מס׳ אצווה' + (n === 1 ? ' (חובה)' : ''), 'rB' + n, { ph: 'למשל A5L85' }) + noneBox('rBx' + n, 'ללא אצווה') + field('תאריך אצווה' + (n === 1 ? ' (חובה)' : ''), 'rT' + n, { type: 'date', nomic: true }) + noneBox('rTx' + n, 'ללא תאריך') + '</div>'; }
+  // 14.12.2026: some products have no batch / no date – a ✔ box "ללא" under each field
+  function noneBox(id, label){ return '<label class="fl" style="display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-weight:normal;cursor:pointer"><input type="checkbox" id="' + id + '" style="width:22px;height:22px;margin:0"> ' + label + '</label>'; }
+  function wireNone(){ [1, 2, 3].forEach(function(n){ [['rBx', 'rB'], ['rTx', 'rT']].forEach(function(k){ var c = $(k[0] + n), f = $(k[1] + n); if (!c || !f) return; function upd(){ if (c.checked) f.value = ''; f.disabled = c.checked; f.style.opacity = c.checked ? '.4' : ''; } c.addEventListener('change', upd); upd(); }); }); }
   var html = '<p class="hint">טופס החזרת סחורה מלקוח – מילוי ע״י המחסן. אחרי השליחה זה ממשיך כרגיל לסוכן, להילה ולהנהלת החשבונות.</p>' +
     '<label class="fl">חברה</label>' + btnGroup('rCo', [['דבטק','דבטק'],['סופרים','סופרים'],['קמסול','קמסול']]) + field('שם הלקוח', 'rCu', { ph: 'שם הלקוח' }) +
     '<label class="fl">סוכן</label><div class="fr" data-nomic><select id="rAg"><option value="">טוען…</option></select></div>' +
@@ -703,23 +706,23 @@ X.returns = function(){
   var co = radio(r, 'rCo'), re = radio(r, 'rRe'), rq = radio(r, 'rRq'), ex = radio(r, 'rEx'), ur = radio(r, 'rUr');
   r.querySelector('#rCo button[data-v="דבטק"]').click(); r.querySelector('#rUr button[data-v="רגיל"]').click();
   var acs = [1, 2, 3].map(function(n){ var box = document.createElement('div'); box.appendChild($('rp' + n)); var w = acWidget(box, { sap: true }); r.querySelector('#rAdd').parentNode.insertBefore(box, r.querySelector('#rAdd')); return w; });
-  addMics(r);
+  addMics(r); wireNone();
   var shown = 1; $('rAdd').onclick = function(){ if (shown < 3) { shown++; $('rp' + shown).style.display = 'block'; } if (shown >= 3) this.style.display = 'none'; };
   r.querySelectorAll('#rRe button').forEach(function(b){ b.addEventListener('click', function(){ $('rGl').textContent = this.getAttribute('data-v') === 'בעיית איכות' ? '📷 צילום הסחורה – חובה בבעיית איכות (עד 3)' : '📷 צילום הסחורה (לא חובה, עד 3)'; }); });
   retPost({ mode: 'init' }).then(function(j){ var s = $('rAg'); if (!s) return; if (!j.ok) { s.innerHTML = '<option value="">⚠️ ' + esc(j.msg || 'צריך להיכנס מחדש') + '</option>'; return; } s.innerHTML = '<option value="">בחרו סוכן…</option>' + j.agents.concat(['לא ידוע']).map(function(a){ return '<option>' + esc(a) + '</option>'; }).join(''); }).catch(function(){});
   // draft on this phone (text fields only) – nothing is lost if the screen closes
   var DK = 'dv_ret_draft', ids = ['rCu', 'rRd', 'rDoc', 'rDsc'].concat([1, 2, 3].reduce(function(a, n){ return a.concat(['rS' + n, 'rD' + n, 'rQ' + n, 'rB' + n, 'rT' + n]); }, []));
-  try { var dr = JSON.parse(get(DK) || 'null'); if (dr) { ids.forEach(function(id){ if (dr[id] && $(id)) $(id).value = dr[id]; }); [2, 3].forEach(function(n){ if (dr['rD' + n] || dr['rS' + n]) { $('rp' + n).style.display = 'block'; shown = Math.max(shown, n); } }); ['rCo','rRe','rRq','rEx','rUr'].forEach(function(g){ if (dr[g]) { var b = r.querySelector('#' + g + ' button[data-v="' + dr[g] + '"]'); if (b) b.click(); } }); if (dr.rAg) setTimeout(function(){ if ($('rAg')) $('rAg').value = dr.rAg; }, 1500); } } catch(e){}
-  function saveDraft(){ var d = {}; ids.forEach(function(id){ if ($(id) && $(id).value) d[id] = $(id).value; }); d.rCo = co(); d.rRe = re(); d.rRq = rq(); d.rEx = ex(); d.rUr = ur(); if ($('rAg')) d.rAg = $('rAg').value; set(DK, JSON.stringify(d)); }
+  try { var dr = JSON.parse(get(DK) || 'null'); if (dr) { ids.forEach(function(id){ if (dr[id] && $(id)) $(id).value = dr[id]; }); [2, 3].forEach(function(n){ if (dr['rD' + n] || dr['rS' + n]) { $('rp' + n).style.display = 'block'; shown = Math.max(shown, n); } }); ['rCo','rRe','rRq','rEx','rUr'].forEach(function(g){ if (dr[g]) { var b = r.querySelector('#' + g + ' button[data-v="' + dr[g] + '"]'); if (b) b.click(); } }); if (dr.rAg) setTimeout(function(){ if ($('rAg')) $('rAg').value = dr.rAg; }, 1500); (dr.nb || []).forEach(function(id){ var c = $(id); if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event('change')); } }); } } catch(e){}
+  function saveDraft(){ var d = {}; ids.forEach(function(id){ if ($(id) && $(id).value) d[id] = $(id).value; }); d.rCo = co(); d.rRe = re(); d.rRq = rq(); d.rEx = ex(); d.rUr = ur(); if ($('rAg')) d.rAg = $('rAg').value; d.nb = [1, 2, 3].reduce(function(a, n){ return a.concat(['rBx' + n, 'rTx' + n]); }, []).filter(function(id){ return $(id) && $(id).checked; }); set(DK, JSON.stringify(d)); }
   r.addEventListener('input', saveDraft); r.addEventListener('click', function(){ setTimeout(saveDraft, 50); });
   $('rClear').onclick = function(){ if (!confirm('לנקות את כל הטופס?')) return; set(DK, ''); closeOv(); X.returns(); };
   var btn = r.querySelector('.send2'), dupOk = false;
   btn.onclick = function(){
     var cust = $('rCu').value.trim(), ag = $('rAg').value, prods = [];
     if (!cust) return alert('כתבו שם לקוח'); if (!ag) return alert('בחרו סוכן (או "לא ידוע")'); if (!ex()) return alert('בחרו האם הוחלף במעמד ההחזרה');
-    for (var n = 1; n <= 3; n++) { var p = acs[n - 1].get(), q = $('rQ' + n).value.trim(), b = $('rB' + n).value.trim(), t = $('rT' + n).value;
+    for (var n = 1; n <= 3; n++) { var p = acs[n - 1].get(), q = $('rQ' + n).value.trim(), b = $('rBx' + n).checked ? 'ללא' : $('rB' + n).value.trim(), t = $('rTx' + n).checked ? 'ללא' : $('rT' + n).value;
       if (!p.sku && !p.desc) { if (n === 1) return alert('מלאו את מוצר 1'); continue; }
-      if (!q) return alert('כתבו כמות למוצר ' + n); if (n === 1 && (!b || !t)) return alert('מספר אצווה ותאריך אצווה של מוצר 1 – חובה');
+      if (!q) return alert('כתבו כמות למוצר ' + n); if (n === 1 && (!b || !t)) return alert('מספר אצווה ותאריך אצווה של מוצר 1 – חובה (אם אין למוצר – לסמן ✔ "ללא")');
       prods.push({ sku: [p.sku, p.desc].filter(function(x){ return x; }).join(' – '), qty: q, batch: b, bdate: t }); }
     var gf = gPick.files().slice(0, 3), pf = pPick.files()[0];
     if (re() === 'בעיית איכות' && !gf.length) return alert('בבעיית איכות חובה לצרף צילום של הסחורה');
