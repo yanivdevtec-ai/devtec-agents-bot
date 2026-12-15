@@ -911,26 +911,29 @@ X.order = function(){
         OD.lines = res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; });
         odSave(); X.orderReview();
       }
-      // AI reading (pilot – management phones): the model gets the words + a short list of REAL SKUs and may only choose from it
-      var cands = window.DvOrder.candidates(t, window.__dvRaw, window.__dvIdx, 180);
-      if (!catSaved() || !cands.length) return local();
+      // AI reading (pilot – management phones): the model gets the words + the WHOLE product list, picks the product;
+      // the exact SKU (colour / packaging / size) is picked here with fixed rules, and the agent still ticks every line
+      if (!catSaved()) return local();
+      var CAT = window.__dvCat || (window.__dvCat = window.DvOrder.familyCatalog(window.__dvRaw, window.__dvIdx));
       go.disabled = true; go.textContent = '🤖 מבין את ההזמנה…';
-      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); } }, 30000);
-      fetch(ORDAI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: authObj(), model: 'anthropic/claude-sonnet-5.5', text: t, cands: cands.map(function(c){ return [c.sku, c.d, c.prod]; }) }) })
+      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); } }, 45000);
+      fetch(ORDAI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: authObj(), text: t, fams: CAT.rows }) })
         .then(function(r){ return r.json(); })
         .then(function(j){
           if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה';
           if (!j || !j.ok || !Array.isArray(j.lines) || !j.lines.length) return local();
           OD.ai = true;
+          var D = window.DvOrder;
           OD.lines = j.lines.map(function(a){
-            var loc = (window.DvOrder.parse(a.said || '', window.__dvRaw, window.__dvIdx) || [])[0] || {};   // colour / packaging said – for the mismatch check
-            var inf = a.sku ? skuInfo(a.sku) : null;
-            var list = [a.sku].concat(a.alts || []).filter(function(x){ return x && skuInfo(x); });
-            if (inf) (window.__dvIdx || []).forEach(function(x){ if (x.fam === inf.fam && list.indexOf(x.sku) < 0) list.push(x.sku); });   // rest of that product's colours / packs
-            var st = inf && a.certain ? 'ok' : (list.length ? 'choose' : 'none');
-            return { said: a.said || '', state: st, why: a.question || (st === 'ok' ? '' : 'בחרו את המק״ט הנכון'), sku: st === 'ok' ? a.sku : '', famPick: inf && st !== 'ok' && !(a.alts || []).some(function(x){ var i2 = skuInfo(x); return i2 && i2.fam !== inf.fam; }) ? inf.fam : '',
-              cands: list.slice(0, 200), qty: a.qty, unit: a.unit || 'יח׳', price: a.price, flags: (loc.flags || []).filter(function(f){ return /multiColor|unitMismatch|carton/.test(f); }).concat(a.price_per && a.price_per !== 'יחידה' && a.price !== null ? ['priceFor:' + a.price_per] : []),
-              color: loc.color || '', pack: loc.pack || '', size: loc.size || null, note: '', ok: false, ai: true };
+            var fam = a.product !== null && a.product !== undefined ? CAT.fams[a.product] : null;
+            var pk = fam ? D.pickInFamily(fam, a.color, a.pack, window.__dvIdx) : { list: [], unique: false, why: '' };
+            var list = pk.list.map(function(x){ return x.sku; });
+            (a.alt_products || []).forEach(function(n){ var f2 = CAT.fams[n]; if (f2) (window.__dvIdx || []).forEach(function(x){ if (x.fam === f2 && list.indexOf(x.sku) < 0) list.push(x.sku); }); });
+            var st = fam && a.certain && pk.unique ? 'ok' : (list.length ? 'choose' : 'none');
+            var flags = []; if (a.price_per && a.price_per !== 'יחידה' && a.price !== null) flags.push('priceFor:' + a.price_per); if (a.unit === 'קרטון') flags.push('carton');
+            return { said: a.said || '', state: st, why: a.question || pk.why || (st === 'none' ? 'המוצר לא נמצא – חפשו' : ''), sku: st === 'ok' ? pk.list[0].sku : '',
+              famPick: fam && !(a.alt_products || []).length ? fam : '', cands: list.slice(0, 200), qty: a.qty, unit: a.unit || 'יח׳', price: a.price, flags: flags,
+              color: D.colorOf(a.color || ''), pack: D.packOf(a.pack || ''), size: D.sizeOf(a.pack || ''), note: '', ok: false, ai: true };
           });
           odSave(); X.orderReview();
         })

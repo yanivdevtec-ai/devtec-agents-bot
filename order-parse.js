@@ -318,6 +318,41 @@
     return out;
   }
 
-  var api = { parse: parse, candidates: candidates, buildIndex: buildIndex, nz: nz, colorOf: colorOf, colorsOf: colorsOf, packOf: packOf, wordsToDigits: wordsToDigits, segments: segments };
+  // the whole product list for the AI model: "number|name [nicknames] {description}" – one line per product
+  function familyCatalog(data, idxCache) {
+    var idx = idxCache || buildIndex(data), al = {}, order = [], by = {};
+    (data && data.prods || []).forEach(function (p) { al[p.p] = p.a || ''; });
+    idx.forEach(function (it) { if (!by[it.fam]) { by[it.fam] = []; order.push(it.fam); } by[it.fam].push(it); });
+    var rows = order.map(function (f, i) {
+      var a = by[f], c = a[0], name = String(c.prod || c.h || c.d).replace(/\s*–\s*מפרט.*$/, '');
+      // short: nicknames that add something beyond the name, and a short description only when the name alone says little
+      var nl = nz(name), nick = String(al[c.prod] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && nl.indexOf(nz(x)) < 0; }).slice(0, 4).join(',');
+      var desc = name.length < 18 || !c.prod ? ' {' + c.d.slice(0, 32) + '}' : '';
+      return [i, name + (nick ? ' [' + nick + ']' : '') + desc];
+    });
+    return { rows: rows, fams: order };
+  }
+  // inside one product: pick the SKU by the colour / packaging / size words – returns the list best-first and whether exactly one fits
+  function pickInFamily(fam, color, packText, idxCache, data) {
+    var idx = idxCache || buildIndex(data), all = idx.filter(function (it) { return it.fam === fam; });
+    var c = all, why = '';
+    var cols = colorsOf(color || '');
+    if (cols.length === 1) { var cc = c.filter(function (it) { return it.color === cols[0]; }); if (cc.length) c = cc; else if (all.some(function (it) { return it.color; })) why = 'אין ' + cols[0] + ' במוצר הזה – בחרו צבע'; }
+    else if (cols.length > 1) why = 'נאמרו כמה צבעים – בחרו';
+    var pk = packOf(packText || '');
+    if (pk && c.some(function (it) { return it.pack; })) { var pp = c.filter(function (it) { return it.pack === pk; }); if (pp.length) c = pp; else why = why || ('אין ' + pk + ' – בחרו אריזה'); }
+    var z = sizeOf(packText || '');
+    if (z) { var zz = c.filter(function (it) { return it.size && it.size.u === z.u && Math.abs(it.size.n - z.n) <= Math.max(10, z.n * 0.05); }); if (zz.length) c = zz; }
+    if (/קטן/.test(packText || '') && c.length > 1) { var sm = c.filter(function (it) { return /-S$/i.test(it.sku); }); if (sm.length === 1) c = sm; }
+    if (!why && c.length > 1) {
+      var colsLeft = {}; c.forEach(function (it) { if (it.color) colsLeft[it.color] = 1; });
+      why = !cols.length && Object.keys(colsLeft).length > 1 ? 'לא נאמר צבע – בחרו' : 'יש כמה אריזות/גדלים – בחרו';
+    }
+    if (c.length === 1 && c[0].mixed && !why) why = 'בתיאור בסאפ כמה צבעים – בדקו';
+    var rest = all.filter(function (it) { return c.indexOf(it) < 0; });
+    return { list: c.concat(rest), unique: c.length === 1 && !why, why: why };
+  }
+
+  var api = { parse: parse, candidates: candidates, familyCatalog: familyCatalog, pickInFamily: pickInFamily, packOf: packOf, sizeOf: sizeOf, buildIndex: buildIndex, nz: nz, colorOf: colorOf, colorsOf: colorsOf, packOf: packOf, wordsToDigits: wordsToDigits, segments: segments };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DvOrder = api;
 })(typeof window !== 'undefined' ? window : this);
