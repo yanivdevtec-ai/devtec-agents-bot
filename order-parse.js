@@ -299,6 +299,25 @@
     return out;
   }
 
-  var api = { parse: parse, buildIndex: buildIndex, nz: nz, colorOf: colorOf, colorsOf: colorsOf, packOf: packOf, wordsToDigits: wordsToDigits, segments: segments };
+  // short list of real SKUs for the AI model: every SKU of the products the words point to (best first), max ~180
+  function candidates(text, data, idxCache, max) {
+    var idx = idxCache || buildIndex(data); max = max || 180;
+    var t = String(text || ''); SPOKEN.forEach(function (r) { t = t.replace(r[0], r[1]); }); t = wordsToDigits(t);
+    var toks = nz(stripColors(t)).split(' ').filter(function (w) { return w && w.length >= 2 && !STOP[w] && !/^\d+(\.\d+)?$/.test(w) && !packOf(w); });
+    var famScore = {};
+    idx.forEach(function (it) {
+      var sc = 0;
+      toks.forEach(function (tk) { var r = wscore(it, tk); if (!r && /^ו./.test(tk)) r = wscore(it, tk.slice(1));
+        if (!r) { var bare = tk.replace(/^(ומה|מה|וה|ה|ל|ב|מ|ש)(?=.{3,})/, ''); [bare, tk.replace(/(ות|ים)$/, ''), bare.replace(/(ות|ים)$/, '')].forEach(function (x) { if (!r && x !== tk && x.length >= 2) r = wscore(it, x); }); }
+        if (r >= 5) sc += r; });   // only real word matches count (not weak sound-alikes)
+      if (sc > (famScore[it.fam] || 0)) famScore[it.fam] = sc;
+    });
+    var fams = Object.keys(famScore).filter(function (f) { return famScore[f] >= 8; }).sort(function (a, b) { return famScore[b] - famScore[a]; });
+    var out = [];
+    for (var i = 0; i < fams.length && out.length < max; i++) idx.forEach(function (it) { if (it.fam === fams[i] && out.length < max) out.push(it); });
+    return out;
+  }
+
+  var api = { parse: parse, candidates: candidates, buildIndex: buildIndex, nz: nz, colorOf: colorOf, colorsOf: colorsOf, packOf: packOf, wordsToDigits: wordsToDigits, segments: segments };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.DvOrder = api;
 })(typeof window !== 'undefined' ? window : this);

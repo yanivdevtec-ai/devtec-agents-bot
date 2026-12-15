@@ -848,6 +848,7 @@ function syncPush(){ if (!pushSupported() || Notification.permission !== 'grante
 // The form itself (fixed Devtec template) is drawn on the phone and turned into a PDF; the server checks SKUs, VAT and totals.
 // =====================================================================================
 var ORD = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-orders';
+var ORDAI = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-order-ai';   // AI reading of the order (OpenRouter, pilot)
 function ordApi(action, data){
   var b = data || {}; b.action = action; b.auth = authObj(); if (!b.agent_name) b.agent_name = agentName() || get('dv_name') || '';
   return fetch(ORD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
@@ -899,14 +900,41 @@ X.order = function(){
     var t = ta.value.trim(); if (!t) return alert('כתבו או אמרו מה הלקוח מזמין');
     if ($('odA')) { var a = $('odA').value.trim(); if (!okName(a)) return alert('כתבו בשדה "שם הסוכן" רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a); }
     if (rec) try { rec.stop(); } catch(e){}
+    var go = this;
     withCatalog(function(){
-      var res = window.DvOrder.parse(t, window.__dvRaw, window.__dvIdx);
-      if (!res.length) return alert('לא זיהיתי מוצרים. נסו לכתוב שם מוצר, כמות ומחיר.');
-      var old = (OD && OD.lines) || [];
       OD = OD && OD.customer ? OD : { customer: '', cid: '', nocid: false, contact: '', phone: '', address: '', note: '' };
-      OD.raw = ((OD.raw || '') + ' | ' + t).replace(/^ \| /, '');
-      OD.lines = (res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; }));
-      odSave(); X.orderReview();
+      OD.raw = t;
+      function local(){   // the rule engine on the phone – also the backup when the AI does not answer
+        var res = window.DvOrder.parse(t, window.__dvRaw, window.__dvIdx);
+        if (!res.length) return alert('לא זיהיתי מוצרים. נסו לכתוב שם מוצר, כמות ומחיר.');
+        OD.ai = false;
+        OD.lines = res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; });
+        odSave(); X.orderReview();
+      }
+      // AI reading (pilot – management phones): the model gets the words + a short list of REAL SKUs and may only choose from it
+      var cands = window.DvOrder.candidates(t, window.__dvRaw, window.__dvIdx, 180);
+      if (!catSaved() || !cands.length) return local();
+      go.disabled = true; go.textContent = '🤖 מבין את ההזמנה…';
+      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); } }, 30000);
+      fetch(ORDAI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: authObj(), model: 'anthropic/claude-sonnet-5.5', text: t, cands: cands.map(function(c){ return [c.sku, c.d, c.prod]; }) }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה';
+          if (!j || !j.ok || !Array.isArray(j.lines) || !j.lines.length) return local();
+          OD.ai = true;
+          OD.lines = j.lines.map(function(a){
+            var loc = (window.DvOrder.parse(a.said || '', window.__dvRaw, window.__dvIdx) || [])[0] || {};   // colour / packaging said – for the mismatch check
+            var inf = a.sku ? skuInfo(a.sku) : null;
+            var list = [a.sku].concat(a.alts || []).filter(function(x){ return x && skuInfo(x); });
+            if (inf) (window.__dvIdx || []).forEach(function(x){ if (x.fam === inf.fam && list.indexOf(x.sku) < 0) list.push(x.sku); });   // rest of that product's colours / packs
+            var st = inf && a.certain ? 'ok' : (list.length ? 'choose' : 'none');
+            return { said: a.said || '', state: st, why: a.question || (st === 'ok' ? '' : 'בחרו את המק״ט הנכון'), sku: st === 'ok' ? a.sku : '', famPick: inf && st !== 'ok' && !(a.alts || []).some(function(x){ var i2 = skuInfo(x); return i2 && i2.fam !== inf.fam; }) ? inf.fam : '',
+              cands: list.slice(0, 200), qty: a.qty, unit: a.unit || 'יח׳', price: a.price, flags: (loc.flags || []).filter(function(f){ return /multiColor|unitMismatch|carton/.test(f); }).concat(a.price_per && a.price_per !== 'יחידה' && a.price !== null ? ['priceFor:' + a.price_per] : []),
+              color: loc.color || '', pack: loc.pack || '', size: loc.size || null, note: '', ok: false, ai: true };
+          });
+          odSave(); X.orderReview();
+        })
+        .catch(function(){ if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); });
     });
   };
 };
@@ -921,14 +949,15 @@ function mism(l, info){
   if (l.color && l.color !== info.color) o.push('נאמר צבע ' + l.color + ' – במק״ט: ' + (info.color || (info.mixed ? 'כמה צבעים בתיאור' : 'לא מצוין')));
   if (!l.color && info.mixed) o.push('בתיאור בסאפ מופיעים כמה צבעים – לוודא צבע');
   if (l.pack && info.pack && l.pack !== info.pack) o.push('נאמר ' + l.pack + ' – במק״ט: ' + info.pack);
-  if (l.size && info.size && (l.size.u !== info.size.u || Math.abs(l.size.n - info.size.n) > Math.max(10, l.size.n * 0.05))) o.push('נאמרה אריזה של ' + l.size.n + (l.size.u === 'kg' ? ' ק״ג' : ' מ״ל') + ' – במק״ט: ' + info.size.n + (info.size.u === 'kg' ? ' ק״ג' : ' מ״ל'));
+  if (l.size && info.size && (l.size.u !== info.size.u || Math.abs(l.size.n - info.size.n) > Math.max(10, l.size.n * 0.05))) o.push('נאמרה אריזה של ' + szTxt(l.size) + ' – במק״ט: ' + szTxt(info.size));
   return o;
 }
+function szTxt(z){ return z ? z.n + (z.u === 'kg' ? ' ק״ג' : z.u === 'mm' ? ' מ״מ' : ' מ״ל') : ''; }
 function prodName(c){ var n = c.prod || c.h || c.d; return String(n).replace(/\s*–\s*מפרט.*$/, ''); }
 function lineTotal(l){ return (Number(l.qty) || 0) * (Number(l.price) || 0); }
 function orderReview(){
   var L = OD.lines;
-  var r = openOv('🧾 בדיקה לפני הפקה', '<p class="hint">כל שורה חייבת אישור שלך. בודקים <b>מק״ט, צבע ואריזה</b> מול מה שהלקוח ביקש – ורק אז מסמנים ✔.</p><div id="odL"></div>' +
+  var r = openOv('🧾 בדיקה לפני הפקה', (OD.ai ? '<p class="hint" style="color:#9be3a0">🤖 ההזמנה פוענחה בבינה מלאכותית – ובכל זאת בודקים כל שורה</p>' : '') + '<p class="hint">כל שורה חייבת אישור שלך. בודקים <b>מק״ט, צבע ואריזה</b> מול מה שהלקוח ביקש – ורק אז מסמנים ✔.</p><div id="odL"></div>' +
     '<div class="btns"><button type="button" id="odAdd">➕ הוספת מוצר</button><button type="button" id="odSay">🔊 הקראת ההזמנה</button></div>' +
     '<div class="card" id="odTot" style="margin-top:12px"></div>' +
     '<button class="send2" type="button" id="odNext">המשך לפרטי הלקוח ⬅️</button>', function(){});
@@ -941,7 +970,7 @@ function orderReview(){
         (l.said ? '<p class="meta">נאמר: «' + esc(l.said) + '»</p>' : '');
       if (info) {
         h += '<div style="margin:8px 0;padding:10px;border-radius:10px;background:#0f2a12;border:1px solid #2e7d32"><div dir="ltr" style="text-align:right;font-size:20px;font-weight:800;color:#5ed266">' + esc(info.sku) + '</div><div style="font-size:16px;margin-top:2px">' + esc(info.d) + '</div>' +
-          '<div style="margin-top:6px">' + (info.color ? '<span class="tag" style="background:#37474f">🎨 ' + esc(info.color) + '</span> ' : '') + (info.pack ? '<span class="tag" style="background:#37474f">📦 ' + esc(info.pack) + '</span> ' : '') + (info.size ? '<span class="tag" style="background:#37474f">' + (info.size.u === 'kg' ? info.size.n + ' ק״ג' : info.size.n + ' מ״ל') + '</span>' : '') + '</div>' +
+          '<div style="margin-top:6px">' + (info.color ? '<span class="tag" style="background:#37474f">🎨 ' + esc(info.color) + '</span> ' : '') + (info.pack ? '<span class="tag" style="background:#37474f">📦 ' + esc(info.pack) + '</span> ' : '') + (info.size ? '<span class="tag" style="background:#37474f">' + szTxt(info.size) + '</span>' : '') + '</div>' +
           mism(l, info).map(function(t){ return '<p style="color:#ff8a80;font-weight:700">⚠️ ' + esc(t) + '</p>'; }).join('') +
           '<div class="act"><button type="button" data-a="chg">🔄 החלפת מק״ט</button></div></div>';
       } else {
@@ -959,7 +988,7 @@ function orderReview(){
           var list = byF[curF];
           h += (fams.length > 1 ? '<div class="act"><button type="button" data-a="famback">⬅️ מוצר אחר</button></div>' : '') +
             '<p class="hint">' + (fams.length > 1 ? 'שלב 2 – ' : '') + '<b>' + esc(prodName(list[0])) + '</b> – בחרו צבע ואריזה:</p><div class="acl" style="display:block;max-height:none">' + list.map(function(c, ci){
-              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (ci === 0 && list.length > 1 && curF === fams[0] ? '⭐ ' : '') + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + (c.size.u === 'kg' ? c.size.n + ' ק״ג' : c.size.n + ' מ״ל') + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
+              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (ci === 0 && list.length > 1 && curF === fams[0] ? '⭐ ' : '') + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + szTxt(c.size) + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
         }
         h += '<div class="fr" data-nomic style="margin-top:8px"><input class="odQ" placeholder="🔎 חיפוש מק״ט או מוצר…" autocomplete="off"></div><div class="acl odR" style="display:none"></div>';
       }
