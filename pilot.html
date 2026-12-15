@@ -368,7 +368,9 @@ function openChat(){
 function openHome(){
   head('דבטק – אפליקציה', 'דף הבית');
   var n = agentName();
-  var h = '<h2>שלום' + (n ? ' ' + esc(n) : '') + ' 👋</h2><div id="homePromo"></div>';
+  var h = n ? '<h2>שלום ' + esc(n) + ' 👋 <button class="chip" id="hName" style="font-size:13px;padding:3px 9px;vertical-align:middle">✏️</button></h2>'
+    : '<div style="background:#111;border:1px solid #40af49;border-radius:12px;padding:12px 14px;margin-bottom:12px"><b style="font-size:18px">👋 ברוכים הבאים! איך קוראים לך?</b><p class="hint" style="margin:4px 0 8px">שם ושם משפחה – פעם אחת בלבד. השם נשמר בטלפון וממלא את הדיווחים בשבילך.</p><div style="display:flex;gap:8px"><input id="hNameIn" placeholder="למשל: דני כהן" style="flex:1;min-width:0;font-size:17px;padding:10px;border-radius:10px;border:1px solid #444;background:#000;color:#fff"><button class="chip" id="hNameOk" style="border-color:#40af49">שמירה</button></div></div>';
+  h += '<div id="homePromo"></div>';
   h += '<button class="big go" id="hFiles">📁 קבצים ומפרטים<small>מפרטים, בטיחות, ברושורים, סרטונים, תמונות וטפסים</small></button>';
   h += '<button class="big" data-x="msgs" id="hMsgs">🔔 הודעות<small>הודעות מההנהלה + הפעלת התראות בטלפון</small></button>';
   h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה. אין צורך לדווח גם במייל או בוואטסאפ</small></button>';
@@ -378,6 +380,8 @@ function openHome(){
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   $('panel').innerHTML = h; wireX($('panel'));
   $('hFiles').onclick = openChat;
+  var hn = $('hName'); if (hn) hn.onclick = function(){ var v = prompt('השם שלך (שם ושם משפחה):', agentName()); if (v === null) return; v = v.trim(); if (!okName(v)) return alert('כתבו שם ושם משפחה (עד 3 מילים, בלי מספרים)'); set('dv_agent', v); openHome(); };
+  var hk = $('hNameOk'); if (hk) hk.onclick = function(){ var v = $('hNameIn').value.trim(); if (!okName(v) || v.split(/\s+/).length < 2) return alert('כתבו שם ושם משפחה (בלי מספרים)'); set('dv_agent', v); openHome(); };
   screen('panel'); curScreen = 'home'; refreshBell(); refreshMe();
 }
 function homeFill(){
