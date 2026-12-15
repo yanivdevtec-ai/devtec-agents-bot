@@ -171,7 +171,8 @@ body.kbd #bar{display:none!important}
 <button class="chip" data-v="#f2">🏦 אישור ניהול חשבון</button>
 <button class="chip" data-v="#f3">📒 אישור ניהול ספרים</button>
 </div>
-<div class="row nx" id="tools">
+<div class="row" id="tools">
+<button class="chip" id="tHome" style="border-color:#40af49">🏠 דף הבית</button>
 <button class="chip" id="tPromo" style="display:none;border-color:#ff7043">🔥 מבצע</button>
 <button class="chip" id="tPrice">💲 בעיית מחיר</button>
 <button class="chip" id="tShort">📉 חוסר במלאי</button>
@@ -363,6 +364,27 @@ function openChat(){
     add('bot', md('שלום! 👋 כאן מקבלים כל חומר על מוצרי דבטק:\n📄 מפרטים · ⚠️ בטיחות · 📘 ברושורים · 📚 קטלוגים · 🎬 סרטונים · 🖼️ תמונות מפרויקטים · 🧪 דוחות בדיקה\n📝 וגם טפסים: טופס פתיחת לקוח ופרטי בנק\nכותבים שם מוצר או צורך, ובכפתורים למטה בוחרים סוג קובץ.') + (authed ? '' : '<span class="lock">🔒 כדי להתחיל – הקלידו קוד גישה</span>'));
   }
 }
+// ---------- agents' home page (pilot, 15.12.2026): files bot, promos, messages, reports, pilot tools ----------
+function openHome(){
+  head('דבטק – אפליקציה', 'דף הבית');
+  var n = agentName();
+  var h = '<h2>שלום' + (n ? ' ' + esc(n) : '') + ' 👋</h2><div id="homePromo"></div>';
+  h += '<button class="big go" id="hFiles">📁 קבצים ומפרטים<small>מפרטים, בטיחות, ברושורים, סרטונים, תמונות וטפסים</small></button>';
+  h += '<button class="big" data-x="msgs" id="hMsgs">🔔 הודעות<small>הודעות מההנהלה + הפעלת התראות בטלפון</small></button>';
+  h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה. אין צורך לדווח גם במייל או בוואטסאפ</small></button>';
+  h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה (פיילוט)<small>כותבים או אומרים את ההזמנה – בדיקה, PDF, וואטסאפ או מייל</small></button>';
+  h += '<button class="big pl" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים של דבטק תוך כ-10 שניות</small></button>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="chip" data-x="price">💲 בעיית מחיר</button><button class="chip" data-x="shortage">📉 חוסר במלאי</button><button class="chip" data-x="stock" id="hStock">📦 מלאי תקוע</button></div>';
+  h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  $('panel').innerHTML = h; wireX($('panel'));
+  $('hFiles').onclick = openChat;
+  screen('panel'); curScreen = 'home'; refreshBell(); refreshMe();
+}
+function homeFill(){
+  if (curScreen !== 'home') return;
+  var hp = $('homePromo'); if (hp) { var pl = promoList(); hp.innerHTML = pl.length ? pl.slice(0, 3).map(function(p){ return '<div class="hpr">' + promoHtml(p) + '</div>'; }).join('') + '<button class="chip" id="hPr" style="border-color:#ff7043;margin:4px 0 10px">🔥 ' + (pl.length > 1 ? 'כל המבצעים (' + pl.length + ') ושיתוף' : 'פתיחת המבצע ושיתוף') + '</button>' : ''; var b = $('hPr'); if (b) b.onclick = function(){ X.promoView(); }; }
+  var hm = $('hMsgs'), n = unreadCount(); if (hm) { var o = hm.querySelector('.bd'); if (o) o.parentNode.removeChild(o); if (n) { var sp = document.createElement('span'); sp.className = 'bd'; sp.textContent = n; hm.insertBefore(sp, hm.firstChild.nextSibling); } }
+}
 function openCats(){ head('דבטק – אפליקציה', 'בחרו איך להיכנס'); screen('cats'); }
 var pendingCat = '';
 function openLogin(c){
@@ -385,12 +407,12 @@ function openPanel(c){
     h += '<button class="big nx" data-x="broadcast" style="border-color:#ffd54f">📢 הודעה חשובה<small>לכל המשתמשים או לסוכנים בלבד – באפליקציה + התראה</small></button>';
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 מבצעים<small>מבצע חדש, עריכה וסיום – כמה מבצעים במקביל</small></button>';
     h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה ללקוח<small>כותבים או אומרים את ההזמנה – מק״טים, מע״מ, PDF, וואטסאפ או מייל</small></button>';
-    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (ניסוי)<small>שאלה מקצועית – התשובה מגיעה להודעות תוך כמה דקות</small></button>';
+    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים תוך כ-10 שניות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
     h += btnLink('train.html', '🎓 הכשרות', 'קודים לסוכנים חדשים, התקדמות וציונים', false);
   }
-  h += '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button>';
+  h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button>';
   h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים · <a style="color:#9a9a9a" href="' + esc(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM) + '">הטופס הקודם (גיבוי)</a></p>';
   $('panel').innerHTML = h;
@@ -475,7 +497,7 @@ function authObj(){ var o = {}; if (tok) o.tok = tok; var c = catSaved(); if (c)
 function okName(a){ a = String(a || '').trim(); return !!a && a.length <= 25 && a.split(/\s+/).length <= 3 && !/\d/.test(a); }
 function agentName(){ var a = get('dv_agent') || ''; if (a && !okName(a)) { set('dv_agent', ''); return ''; } return a; }
 function api(action, data){
-  var b = data || {}; b.action = action; b.auth = authObj(); b.agent_name = agentName();
+  var b = data || {}; b.action = action; b.auth = authObj(); b.pl = 'pl-7d2e9b'; b.agent_name = agentName();
   return fetch(API2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
 }
@@ -770,10 +792,10 @@ X.broadcast = function(){
 };
 // ---------- management: hidden product advisor ----------
 var ADV = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-advisor';
-function advPost(b){ b.auth = authObj(); return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+function advPost(b){ b.auth = authObj(); b.agent_name = agentName() || get('dv_name') || ''; return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
 function advCard(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(a.answer || '') + '</p>' + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
-  var r = openOv('🧪 יועץ מוצר', '<p class="hint">נסיוני – גלוי רק בכניסת ניהול. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות.</p>' +
+  var r = openOv('🧪 יועץ מוצר', '<p class="hint">פיילוט. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות. לפני התחייבות ללקוח – לבדוק.</p>' +
     field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
   addMics(r);
   var go = $('aGo');
@@ -850,7 +872,7 @@ function syncPush(){ if (!pushSupported() || Notification.permission !== 'grante
 var ORD = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-orders';
 var ORDAI = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-order-ai';   // AI reading of the order (OpenRouter, pilot)
 function ordApi(action, data){
-  var b = data || {}; b.action = action; b.auth = authObj(); if (!b.agent_name) b.agent_name = agentName() || get('dv_name') || '';
+  var b = data || {}; b.action = action; b.auth = authObj(); b.pl = 'pl-7d2e9b'; if (!b.agent_name) b.agent_name = agentName() || get('dv_name') || '';
   return fetch(ORD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
 }
@@ -1241,7 +1263,7 @@ X.absence = function(){
       if (curGroup() === 'agents' && !agentName()) set('dv_agent', n);
       ordApi('absence', { name: n, kind: k(), from: $('abF').value, to: $('abT').value, note: $('abX').value.trim() }).then(function(j){
         if (j && j.ok) { var test = /בדיקה/.test(j.msg || '');
-          c.innerHTML = '<div class="okmsg">✅ הדיווח נשלח להנהלה' + (test ? ' (מצב בדיקה – נשלח רק ליניב)' : '') + '</div>' + card('מה נשלח:', n) + '<button class="send2" type="button" id="okClose">סגירה</button>';
+          c.innerHTML = '<div class="okmsg">✅ הדיווח נשלח להנהלה' + (test ? ' (מצב בדיקה – נשלח רק ליניב)' : '') + '</div>' + card('מה נשלח:', n) + (j.notified ? '<p class="hint">📧 נשלחה הודעה גם לעובד שעל שמו הדיווח.</p>' : '<p class="hint" style="color:#ffcf6b">השם לא נמצא ברשימת העובדים – הדיווח נשלח להנהלה, אבל לא נשלחה הודעה לעובד.</p>') + '<button class="send2" type="button" id="okClose">סגירה</button>';
           $('okClose').onclick = closeOv; refreshMe(true); }
         else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; } })
       .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; }); };
@@ -1251,7 +1273,8 @@ X.absence = function(){
 // ---------- bell / badges / promo ----------
 function refreshBell(){
   applyBeta();
-  var g = curGroup(), n = unreadCount(), show = isBeta() && !!g && (curScreen === 'chat' || curScreen === 'panel' || curScreen === 'collect');
+  var g = curGroup(), n = unreadCount(), show = isBeta() && !!g && (curScreen === 'chat' || curScreen === 'panel' || curScreen === 'collect' || curScreen === 'home');
+  homeFill();
   var bell = $('bell'); bell.style.display = show ? 'block' : 'none'; bell.innerHTML = '🔔' + (n ? '<span class="bd">' + n + '</span>' : '');
   var tm = $('tMsgs'); if (tm) tm.innerHTML = '🔔 הודעות' + (n ? '<span class="bd">' + n + '</span>' : '');
   var pb = document.querySelector('#panel [data-x=msgs]'); if (pb) { var old = pb.querySelector('.bd'); if (old) old.parentNode.removeChild(old); if (n) { var s = document.createElement('span'); s.className = 'bd'; s.textContent = n; pb.insertBefore(s, pb.firstChild.nextSibling); } }
@@ -1261,6 +1284,7 @@ function refreshBell(){
 }
 $('bell').onclick = function(){ X.msgs(); };
 $('tMsgs').onclick = function(){ X.msgs(); };
+$('tHome').onclick = function(){ if (curGroup() === 'agents') openHome(); else if (catSaved()) openPanel(catSaved()); else openHome(); };
 $('tPrice').onclick = function(){ X.price(); };
 $('tShort').onclick = function(){ X.shortage(); };
 $('tStock').onclick = function(){ X.stock(); };
@@ -1352,7 +1376,7 @@ X.install = function(forPromo){
 // ---------- collection & bookkeeping entry ----------
 function openCollect(){
   head('דבטק – אפליקציה', '💰 גבייה והנהלת חשבונות');
-  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button><button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button><button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   wireX($('panel')); screen('panel'); curScreen = 'collect'; refreshBell(); refreshMe();
 }
 // ---------- product suggestions while typing in the agents bot ----------
@@ -1401,7 +1425,7 @@ function appStart(){
 var start = catSaved();
 if (start === 'warehouse' || start === 'manage') openPanel(start);
 else if (start === 'collect') openCollect();
-else if (authed) openChat();
+else if (authed) openHome();
 else openCats();
 appStart();
 })();
