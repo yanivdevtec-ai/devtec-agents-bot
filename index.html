@@ -119,6 +119,8 @@ header{position:relative}
 .ins ol{margin:6px 0;padding-right:22px;font-size:16px;line-height:1.7}
 /* new features stay hidden for everyone except management until test mode is switched off in n8n */
 body:not(.beta) .nx{display:none!important}
+/* order form + absence report (15.12.2026): pilot – only phones that entered with the management code */
+body:not(.pilot) .pl{display:none!important}
 #sugg{display:none;flex:0 1 auto;min-height:0;background:#0f0f0f;border-top:1px solid #2c2c2c;max-height:45vh;max-height:40dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body:not(.beta) #sugg{display:none!important}
 #sugg button{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #222;color:#fff;padding:9px 12px;font-size:16px;font-family:inherit;cursor:pointer}
@@ -169,17 +171,21 @@ body.kbd #bar{display:none!important}
 <button class="chip" data-v="#f2">🏦 אישור ניהול חשבון</button>
 <button class="chip" data-v="#f3">📒 אישור ניהול ספרים</button>
 </div>
-<div class="row nx" id="tools">
+<div class="row" id="tools">
+<button class="chip" id="tHome" style="border-color:#40af49">🏠 דף הבית</button>
 <button class="chip" id="tPromo" style="display:none;border-color:#ff7043">🔥 מבצע</button>
 <button class="chip" id="tPrice">💲 בעיית מחיר</button>
 <button class="chip" id="tShort">📉 חוסר במלאי</button>
 <button class="chip" id="tStock">📦 מלאי תקוע</button>
+<button class="chip pl" id="tOrder">🧾 טופס הזמנה</button>
+<button class="chip pl" id="tAbs">🌴 היעדרות</button>
 <button class="chip" id="tMsgs">🔔 הודעות</button>
 </div>
 </div>
 <footer><input id="in" placeholder="מה לשלוח לך?" autocomplete="off"><button id="mic" title="חיפוש קולי">🎤</button><button id="send">שלח</button></footer>
 </div>
 <div id="ov"><div class="in"><div class="top"><h2 id="ovT"></h2><button class="x" id="ovX">✕ סגירה</button></div><div id="ovB"></div></div></div>
+<script src="order-parse.js?v=1"></script>
 <script>
 (function(){
 var API = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-agents-msg';
@@ -358,6 +364,31 @@ function openChat(){
     add('bot', md('שלום! 👋 כאן מקבלים כל חומר על מוצרי דבטק:\n📄 מפרטים · ⚠️ בטיחות · 📘 ברושורים · 📚 קטלוגים · 🎬 סרטונים · 🖼️ תמונות מפרויקטים · 🧪 דוחות בדיקה\n📝 וגם טפסים: טופס פתיחת לקוח ופרטי בנק\nכותבים שם מוצר או צורך, ובכפתורים למטה בוחרים סוג קובץ.') + (authed ? '' : '<span class="lock">🔒 כדי להתחיל – הקלידו קוד גישה</span>'));
   }
 }
+// ---------- agents' home page (pilot, 15.12.2026): files bot, promos, messages, reports, pilot tools ----------
+function openHome(){
+  head('דבטק – אפליקציה', 'דף הבית');
+  var n = agentName();
+  var h = n ? '<h2>שלום ' + esc(n) + ' 👋 <button class="chip" id="hName" style="font-size:13px;padding:3px 9px;vertical-align:middle">✏️</button></h2>'
+    : '<div style="background:#111;border:1px solid #40af49;border-radius:12px;padding:12px 14px;margin-bottom:12px"><b style="font-size:18px">👋 ברוכים הבאים! איך קוראים לך?</b><p class="hint" style="margin:4px 0 8px">שם ושם משפחה – פעם אחת בלבד. השם נשמר בטלפון וממלא את הדיווחים בשבילך.</p><div style="display:flex;gap:8px"><input id="hNameIn" placeholder="למשל: דני כהן" style="flex:1;min-width:0;font-size:17px;padding:10px;border-radius:10px;border:1px solid #444;background:#000;color:#fff"><button class="chip" id="hNameOk" style="border-color:#40af49">שמירה</button></div></div>';
+  h += '<div id="homePromo"></div>';
+  h += '<button class="big go" id="hFiles">📁 קבצים ומפרטים<small>מפרטים, בטיחות, ברושורים, סרטונים, תמונות וטפסים</small></button>';
+  h += '<button class="big" data-x="msgs" id="hMsgs">🔔 הודעות<small>הודעות מההנהלה + הפעלת התראות בטלפון</small></button>';
+  h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה. אין צורך לדווח גם במייל או בוואטסאפ</small></button>';
+  h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה (פיילוט)<small>כותבים או אומרים את ההזמנה – בדיקה, PDF, וואטסאפ או מייל</small></button>';
+  h += '<button class="big" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים של דבטק תוך כ-10 שניות</small></button>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="chip" data-x="price">💲 בעיית מחיר</button><button class="chip" data-x="shortage">📉 חוסר במלאי</button><button class="chip" data-x="stock" id="hStock">📦 מלאי תקוע</button></div>';
+  h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  $('panel').innerHTML = h; wireX($('panel'));
+  $('hFiles').onclick = openChat;
+  var hn = $('hName'); if (hn) hn.onclick = function(){ var v = prompt('השם שלך (שם ושם משפחה):', agentName()); if (v === null) return; v = v.trim(); if (!okName(v)) return alert('כתבו שם ושם משפחה (עד 3 מילים, בלי מספרים)'); set('dv_agent', v); openHome(); };
+  var hk = $('hNameOk'); if (hk) hk.onclick = function(){ var v = $('hNameIn').value.trim(); if (!okName(v) || v.split(/\s+/).length < 2) return alert('כתבו שם ושם משפחה (בלי מספרים)'); set('dv_agent', v); openHome(); };
+  screen('panel'); curScreen = 'home'; refreshBell(); refreshMe();
+}
+function homeFill(){
+  if (curScreen !== 'home') return;
+  var hp = $('homePromo'); if (hp) { var pl = promoList(); hp.innerHTML = pl.length ? pl.slice(0, 3).map(function(p){ return '<div class="hpr">' + promoHtml(p) + '</div>'; }).join('') + '<button class="chip" id="hPr" style="border-color:#ff7043;margin:4px 0 10px">🔥 ' + (pl.length > 1 ? 'כל המבצעים (' + pl.length + ') ושיתוף' : 'פתיחת המבצע ושיתוף') + '</button>' : ''; var b = $('hPr'); if (b) b.onclick = function(){ X.promoView(); }; }
+  var hm = $('hMsgs'), n = unreadCount(); if (hm) { var o = hm.querySelector('.bd'); if (o) o.parentNode.removeChild(o); if (n) { var sp = document.createElement('span'); sp.className = 'bd'; sp.textContent = n; hm.insertBefore(sp, hm.firstChild.nextSibling); } }
+}
 function openCats(){ head('דבטק – אפליקציה', 'בחרו איך להיכנס'); screen('cats'); }
 var pendingCat = '';
 function openLogin(c){
@@ -379,11 +410,13 @@ function openPanel(c){
   if (c === 'manage') {
     h += '<button class="big nx" data-x="broadcast" style="border-color:#ffd54f">📢 הודעה חשובה<small>לכל המשתמשים או לסוכנים בלבד – באפליקציה + התראה</small></button>';
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 מבצעים<small>מבצע חדש, עריכה וסיום – כמה מבצעים במקביל</small></button>';
-    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (ניסוי)<small>שאלה מקצועית – התשובה מגיעה להודעות תוך כמה דקות</small></button>';
+    h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה ללקוח<small>כותבים או אומרים את ההזמנה – מק״טים, מע״מ, PDF, וואטסאפ או מייל</small></button>';
+    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים תוך כ-10 שניות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
     h += btnLink('train.html', '🎓 הכשרות', 'קודים לסוכנים חדשים, התקדמות וציונים', false);
   }
+  h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button>';
   h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים · <a style="color:#9a9a9a" href="' + esc(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM) + '">הטופס הקודם (גיבוי)</a></p>';
   $('panel').innerHTML = h;
@@ -462,13 +495,13 @@ var PRODS = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-products';
 var FILE = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-file?id=';
 var curScreen = '', meInfo = null, ov = $('ov');
 function isBeta(){ return get('dv_beta') === '1' || get('dv_live') === '1'; }
-function applyBeta(){ document.body.classList.toggle('beta', isBeta()); }
+function applyBeta(){ document.body.classList.toggle('beta', isBeta()); document.body.classList.toggle('pilot', get('dv_beta') === '1'); }
 function curGroup(){ var c = catSaved(); if (c === 'manage' || c === 'warehouse' || c === 'collect') return c; return authed ? 'agents' : ''; }
 function authObj(){ var o = {}; if (tok) o.tok = tok; var c = catSaved(); if (c) o.ticket = get('dv_ticket') || ''; return o; }
 function okName(a){ a = String(a || '').trim(); return !!a && a.length <= 25 && a.split(/\s+/).length <= 3 && !/\d/.test(a); }
 function agentName(){ var a = get('dv_agent') || ''; if (a && !okName(a)) { set('dv_agent', ''); return ''; } return a; }
 function api(action, data){
-  var b = data || {}; b.action = action; b.auth = authObj(); b.agent_name = agentName();
+  var b = data || {}; b.action = action; b.auth = authObj(); if (get('dv_beta') === '1') b.pl = 'pl-7d2e9b'; b.agent_name = agentName();
   return fetch(API2, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
     .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
 }
@@ -518,6 +551,7 @@ var FIN = { 'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ' };
 function nz(s){ return String(s || '').toLowerCase().replace(/[֑-ׇ]/g, '').replace(/[ךםןףץ]/g, function(c){ return FIN[c]; }).replace(/["'״׳`\-–_.,\/()+:;]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function ph(s){ return nz(s).replace(/[אהויע\s]/g, '').replace(/(.)\1+/g, '$1'); }
 function buildPL(j){
+  window.__dvRaw = j; window.__dvIdx = null;   // raw lists for the order form parser
   var out = [], byName = {};
   (j && j.prods || []).forEach(function(p){ var it = { sku: '', name: p.p, sub: p.d || '', f: p.f || '', key: p.p + ' ' + (p.a || '') }; byName[nz(p.p)] = it; out.push(it); });
   var skus = (j && j.skus || []).map(function(s){ var pr = s.p && byName[nz(s.p)]; return { sku: s.s, d: s.d || '', prod: s.p || '', name: s.h || s.d, sub: s.h ? s.d : '', f: pr ? pr.f : '', key: s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + (s.p || '') + (pr ? ' ' + pr.key : '') }; });
@@ -762,10 +796,10 @@ X.broadcast = function(){
 };
 // ---------- management: hidden product advisor ----------
 var ADV = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-advisor';
-function advPost(b){ b.auth = authObj(); return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+function advPost(b){ b.auth = authObj(); b.agent_name = agentName() || get('dv_name') || ''; return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
 function advCard(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(a.answer || '') + '</p>' + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
-  var r = openOv('🧪 יועץ מוצר', '<p class="hint">נסיוני – גלוי רק בכניסת ניהול. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות.</p>' +
+  var r = openOv('🧪 יועץ מוצר', '<p class="hint">פיילוט. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות. לפני התחייבות ללקוח – לבדוק.</p>' +
     field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
   addMics(r);
   var go = $('aGo');
@@ -833,10 +867,418 @@ function enablePush(){
 // re-register the phone after switching entry type, so it gets that group's alerts
 function syncPush(){ if (!pushSupported() || Notification.permission !== 'granted' || !curGroup() || get('dv_push_grp') === curGroup()) return;
   navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(sub){ if (sub) api('push_sub', { sub: sub.toJSON() }).then(function(j){ if (j.ok) set('dv_push_grp', curGroup()); }); }).catch(function(){}); }
+// =====================================================================================
+// ORDER FORM + ABSENCE REPORT (15.12.2026) – pilot: visible only on phones that entered with the management code (class .pl)
+// Server: n8n "דבטק – אפליקציה: טופס הזמנה ודיווח היעדרות" (webhook devtec-app-orders). Parser: order-parse.js (window.DvOrder)
+// The agent writes or SAYS the order; every line is matched to a real SAP SKU and must be ticked by the agent before the form is made.
+// The form itself (fixed Devtec template) is drawn on the phone and turned into a PDF; the server checks SKUs, VAT and totals.
+// =====================================================================================
+var ORD = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-orders';
+var ORDAI = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-order-ai';   // AI reading of the order (OpenRouter, pilot)
+function ordApi(action, data){
+  var b = data || {}; b.action = action; b.auth = authObj(); if (get('dv_beta') === '1') b.pl = 'pl-7d2e9b'; if (!b.agent_name) b.agent_name = agentName() || get('dv_name') || '';
+  return fetch(ORD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    .then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; });
+}
+function applyPilot(){ document.body.classList.toggle('pilot', get('dv_beta') === '1'); }
+applyPilot();
+var DEVTEC = { name: 'דבטק דבקים טכנולוגיים בע״מ', id: '512701392', addr: 'אלכסנדר ינאי 19, פתח תקווה', po: 'ת.ד. 1397 הוד השרון 4511203', tel: '03-9306694', fax: '03-9043717', mail: 'sales@devtec.co.il', web: 'www.devtec.co.il',
+  bank: 'בנק לאומי (10) · סניף 707 · חשבון 323400/00 · ע״ש דבטק דבקים טכנולוגיים בע״מ' };
+var VAT_RATE = 18;
+function money(n){ n = Number(n) || 0; return n.toLocaleString('he-IL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function qtyTxt(n){ n = Number(n) || 0; return n.toLocaleString('he-IL', { maximumFractionDigits: 2 }); }
+var OD = null;   // the order being prepared (kept on the phone as a draft)
+function odSave(){ try { set('dv_order_draft', JSON.stringify({ t: Date.now(), d: OD })); } catch(e){} }
+function odLoad(){ try { var x = JSON.parse(get('dv_order_draft') || 'null'); if (x && x.d && Date.now() - x.t < 3 * 86400000) return x.d; } catch(e){} return null; }
+function odClear(){ OD = null; set('dv_order_draft', ''); }
+var SOUNDS = null;   // product-sounds.json – how every product can sound in the agents' speech (built by Claude, grows with corrections)
+function withCatalog(cb){
+  if (!SOUNDS) { return fetch('product-sounds.json?v=' + Math.floor(Date.now() / 3600000)).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(d){ SOUNDS = d || {}; window.__dvIdx = null; window.__dvCat = null; withCatalog(cb); }); }
+  if (window.__dvRaw && !window.__dvRaw.sounds) { window.__dvRaw.sounds = SOUNDS; window.__dvIdx = null; window.__dvCat = null; }
+  if (window.DvOrder && window.__dvRaw && !window.__dvIdx) window.__dvIdx = window.DvOrder.buildIndex(window.__dvRaw);
+  if (window.DvOrder && window.__dvRaw && window.__dvIdx) return cb();
+  loadProducts(function(){ if (!window.__dvRaw) { try { var c = JSON.parse(get('dv_prods2') || 'null'); window.__dvRaw = c && c.d; } catch(e){} }
+    if (window.DvOrder && window.__dvRaw) { window.__dvRaw.sounds = SOUNDS || {}; window.__dvCat = null; window.__dvIdx = window.DvOrder.buildIndex(window.__dvRaw); cb(); } else alert('⚠️ רשימת המק״טים עוד לא נטענה. נסו שוב בעוד רגע.'); });
+}
+function skuInfo(sku){ var idx = window.__dvIdx || []; for (var i = 0; i < idx.length; i++) if (idx[i].sku === sku) return idx[i]; return null; }
+
+// ---------- step 1: write / say the order ----------
+X.order = function(){
+  var dr = odLoad();
+  var r = openOv('🧾 טופס הזמנה ללקוח', (dr && dr.lines && dr.lines.length ? '<div class="card" style="border-color:#ffd54f"><p>יש הזמנה שהתחלת ולא סיימת' + (dr.customer ? ' (' + esc(dr.customer) + ')' : '') + '.</p><div class="act"><button type="button" id="odCont">▶️ להמשיך אותה</button><button type="button" id="odNew">🆕 להתחיל חדשה</button></div></div>' : '') +
+    '<p class="hint">כותבים או <b>אומרים</b> את ההזמנה כמו שמדברים: מוצר, צבע, אריזה, כמות ומחיר ליחידה. כמה מוצרים – אחד אחרי השני.<br>למשל: <i>סודפלקס PU42 לבן 360 יחידות 17 שקל, וטי רקס טורבו לבן 24 יחידות 26 שקל</i></p>' +
+    '<div class="fr" data-nomic style="margin-top:10px"><textarea id="odT" style="min-height:130px" placeholder="מה הלקוח מזמין?"></textarea></div>' +
+    '<button type="button" class="send2" id="odMic" style="background:#161616;border:2px solid #40af49">🎤 לחצו ודברו – לחיצה נוספת לסיום</button>' +
+    (curGroup() === 'agents' ? field('שם הסוכן', 'odA', { ph: 'השם שלך', nomic: true }) : '') +
+    '<button class="send2" type="button" id="odGo">🔎 בדיקת ההזמנה</button>');
+  if ($('odA')) $('odA').value = agentName();
+  if (dr && $('odCont')) { $('odCont').onclick = function(){ OD = dr; X.orderReview(); }; $('odNew').onclick = function(){ odClear(); X.order(); }; }
+  // continuous dictation: the agent can talk through several products, tap again to stop
+  var micB = $('odMic'), ta = $('odT'), rec = null;
+  if (!SR) micB.style.display = 'none';
+  micB.onclick = function(){
+    if (rec) { try { rec.stop(); } catch(e){} return; }
+    var base = ta.value ? ta.value.replace(/\s+$/, '') + ' ' : '', fin = '';
+    rec = new SR(); rec.lang = 'he-IL'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    rec.onresult = function(e){ var interim = ''; fin = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else interim += e.results[i][0].transcript; } ta.value = base + fin + interim; };
+    rec.onerror = function(e){ if (e.error === 'not-allowed' || e.error === 'service-not-allowed') alert('🎤 צריך לאשר גישה למיקרופון.'); };
+    rec.onend = function(){ rec = null; micB.textContent = '🎤 לחצו ודברו – לחיצה נוספת לסיום'; micB.style.background = '#161616'; ta.value = ta.value.replace(/\s+/g, ' ').trim(); };
+    micB.textContent = '⏹️ מקשיב… לחצו לסיום'; micB.style.background = '#c62828';
+    try { rec.start(); } catch(x){ rec = null; }
+  };
+  $('odGo').onclick = function(){
+    var t = ta.value.trim(); if (!t) return alert('כתבו או אמרו מה הלקוח מזמין');
+    if ($('odA')) { var a = $('odA').value.trim(); if (!okName(a)) return alert('כתבו בשדה "שם הסוכן" רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a); }
+    if (rec) try { rec.stop(); } catch(e){}
+    var go = this;
+    withCatalog(function(){
+      OD = OD && OD.customer ? OD : { customer: '', cid: '', nocid: false, contact: '', phone: '', address: '', note: '' };
+      OD.raw = t;
+      function local(){   // the rule engine on the phone – also the backup when the AI does not answer
+        var res = window.DvOrder.parse(t, window.__dvRaw, window.__dvIdx);
+        if (!res.length) return alert('לא זיהיתי מוצרים. נסו לכתוב שם מוצר, כמות ומחיר.');
+        OD.ai = false;
+        OD.lines = res.map(function(L){ return { said: L.said, sugg: L.pick ? L.pick.sku : ((L.cands || [])[0] || {}).sku || '', state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; });
+        odSave(); X.orderReview();
+      }
+      // AI reading (pilot – management phones): the model gets the words + the WHOLE product list, picks the product;
+      // the exact SKU (colour / packaging / size) is picked here with fixed rules, and the agent still ticks every line
+      if (!catSaved() && !tok) return local();
+      OD.fallback = '';
+      var CAT = window.__dvCat || (window.__dvCat = window.DvOrder.familyCatalog(window.__dvRaw, window.__dvIdx));
+      go.disabled = true; go.textContent = '🤖 מבין את ההזמנה…';
+      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; OD.fallback = 'הקריאה החכמה לקחה יותר מדי זמן'; local(); } }, 45000);
+      fetch(ORDAI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: authObj(), text: t, fams: CAT.rows }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה';
+          if (!j || !j.ok || !Array.isArray(j.lines) || !j.lines.length) { OD.fallback = (j && j.msg) || 'הקריאה החכמה לא ענתה'; return local(); }
+          OD.ai = true;
+          var D = window.DvOrder;
+          OD.lines = j.lines.map(function(a){
+            var fam = a.product !== null && a.product !== undefined ? CAT.fams[a.product] : null;
+            var pk = fam ? D.pickInFamily(fam, a.color, a.pack, window.__dvIdx) : { list: [], unique: false, why: '' };
+            // a brand / SKU prefix that was said (e.g. "YA EPDM") narrows the product to SKUs that start with it
+            if (pk.list.length > 1) { var codes = ((a.said || '') + ' ' + (a.pack || '')).toUpperCase().match(/\b[A-Z]{2,4}\b/g) || [];
+              var nar = pk.list.filter(function(x){ return codes.some(function(c){ return x.sku.toUpperCase().indexOf(c + '-') === 0; }); });
+              if (nar.length) pk = { list: nar, unique: nar.length === 1, why: nar.length === 1 ? '' : pk.why }; }
+            var list = pk.list.map(function(x){ return x.sku; });
+            (a.alt_products || []).forEach(function(n){ var f2 = CAT.fams[n]; if (f2) (window.__dvIdx || []).forEach(function(x){ if (x.fam === f2 && list.indexOf(x.sku) < 0) list.push(x.sku); }); });
+            var st = fam && a.certain && pk.unique ? 'ok' : (list.length ? 'choose' : 'none');
+            var flags = []; if (a.price_per && a.price_per !== 'יחידה' && a.price !== null) flags.push('priceFor:' + a.price_per); if (a.unit === 'קרטון') flags.push('carton');
+            return { said: a.said || '', sugg: pk.list.length ? pk.list[0].sku : '', state: st, why: a.question || pk.why || (st === 'none' ? 'המוצר לא נמצא – חפשו' : ''), sku: st === 'ok' ? pk.list[0].sku : '',
+              famPick: fam && !(a.alt_products || []).length ? fam : '', cands: list.slice(0, 200), qty: a.qty, unit: a.unit || 'יח׳', price: a.price, flags: flags,
+              color: D.colorOf(a.color || ''), pack: D.packOf(a.pack || ''), size: D.sizeOf(a.pack || ''), note: '', ok: false, ai: true };
+          });
+          odSave(); X.orderReview();
+        })
+        .catch(function(){ if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; OD.fallback = 'אין חיבור לקריאה החכמה'; local(); });
+    });
+  };
+};
+
+// ---------- step 2: check every line (the stop that prevents a wrong form) ----------
+X.orderReview = function(){
+  withCatalog(function(){ orderReview(); });
+};
+// what was said vs the SKU that was chosen – any difference needs an explicit extra confirmation
+function mism(l, info){
+  var o = []; if (!info) return o;
+  if (l.color && l.color !== info.color) o.push('נאמר צבע ' + l.color + ' – במק״ט: ' + (info.color || (info.mixed ? 'כמה צבעים בתיאור' : 'לא מצוין')));
+  if (!l.color && info.mixed) o.push('בתיאור בסאפ מופיעים כמה צבעים – לוודא צבע');
+  if (l.pack && info.pack && l.pack !== info.pack) o.push('נאמר ' + l.pack + ' – במק״ט: ' + info.pack);
+  if (l.size && info.size && (l.size.u !== info.size.u || Math.abs(l.size.n - info.size.n) > Math.max(10, l.size.n * 0.05))) o.push('נאמרה אריזה של ' + szTxt(l.size) + ' – במק״ט: ' + szTxt(info.size));
+  return o;
+}
+function szTxt(z){ return z ? z.n + (z.u === 'kg' ? ' ק״ג' : z.u === 'mm' ? ' מ״מ' : ' מ״ל') : ''; }
+function prodName(c){ var n = c.prod || c.h || c.d; return String(n).replace(/\s*–\s*מפרט.*$/, ''); }
+function lineTotal(l){ return (Number(l.qty) || 0) * (Number(l.price) || 0); }
+function orderReview(){
+  var L = OD.lines;
+  var r = openOv('🧾 בדיקה לפני הפקה', (OD.ai ? '<p class="hint" style="color:#9be3a0">🤖 ההזמנה פוענחה בבינה מלאכותית – ובכל זאת בודקים כל שורה</p>' : '<p class="hint" style="color:#ffcf6b">⚠️ קריאה פשוטה (בלי בינה מלאכותית)' + (OD.fallback ? ' – ' + esc(OD.fallback) : '') + '. כדאי לבדוק כל שורה בזהירות.</p>') + '<p class="hint">כל שורה חייבת אישור שלך. בודקים <b>מק״ט, צבע ואריזה</b> מול מה שהלקוח ביקש – ורק אז מסמנים ✔.</p><div id="odL"></div>' +
+    '<div class="btns"><button type="button" id="odAdd">➕ הוספת מוצר</button><button type="button" id="odSay">🔊 הקראת ההזמנה</button></div>' +
+    '<div class="card" id="odTot" style="margin-top:12px"></div>' +
+    '<button class="send2" type="button" id="odNext">המשך לפרטי הלקוח ⬅️</button>', function(){});
+  function draw(){
+    $('odL').innerHTML = L.map(function(l, i){
+      var info = l.sku ? skuInfo(l.sku) : null;
+      var stTag = info ? (l.ok ? '<span class="tag ok">✔ אושר</span>' : '<span class="tag soon">לבדיקה</span>') : '<span class="tag exp">' + (l.state === 'none' ? '❌ לא זוהה' : '⚠️ צריך לבחור') + '</span>';
+      var h = '<div class="card ol' + (l.ok ? ' okl' : '') + '" data-i="' + i + '" style="border-color:' + (l.ok ? '#40af49' : info ? '#ef6c00' : '#c62828') + '">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>שורה ' + (i + 1) + '</b>' + stTag + '</div>' +
+        (l.said ? '<p class="meta">נאמר: «' + esc(l.said) + '»</p>' : '');
+      if (info) {
+        h += '<div style="margin:8px 0;padding:10px;border-radius:10px;background:#0f2a12;border:1px solid #2e7d32"><div dir="ltr" style="text-align:right;font-size:20px;font-weight:800;color:#5ed266">' + esc(info.sku) + '</div><div style="font-size:16px;margin-top:2px">' + esc(info.d) + '</div>' +
+          '<div style="margin-top:6px">' + (info.color ? '<span class="tag" style="background:#37474f">🎨 ' + esc(info.color) + '</span> ' : '') + (info.pack ? '<span class="tag" style="background:#37474f">📦 ' + esc(info.pack) + '</span> ' : '') + (info.size ? '<span class="tag" style="background:#37474f">' + szTxt(info.size) + '</span>' : '') + '</div>' +
+          mism(l, info).map(function(t){ return '<p style="color:#ff8a80;font-weight:700">⚠️ ' + esc(t) + '</p>'; }).join('') +
+          '<div class="act"><button type="button" data-a="chg">🔄 החלפת מק״ט</button></div></div>';
+      } else {
+        h += '<p style="color:#ffcc80;font-weight:700">' + esc(l.why || 'בחרו מק״ט') + '</p>';
+        var cs = (l.cands || []).map(skuInfo).filter(Boolean);
+        // two steps: first the PRODUCT (one button per product), then its colour / packaging (one button per SKU)
+        var fams = [], byF = {};
+        cs.forEach(function(c){ if (!byF[c.fam]) { byF[c.fam] = []; fams.push(c.fam); } byF[c.fam].push(c); });
+        var curF = l.famPick && byF[l.famPick] ? l.famPick : (fams.length === 1 ? fams[0] : '');
+        if (!curF && fams.length) {
+          h += '<p class="hint">שלב 1 – איזה מוצר? (' + fams.length + ' אפשרויות)</p><div class="acl" style="display:block;max-height:none">' + fams.map(function(f){ var a = byF[f], c0 = a[0], cols = [];
+            a.forEach(function(x){ if (x.color && cols.indexOf(x.color) < 0) cols.push(x.color); });
+            return '<button type="button" data-a="fam" data-f="' + esc(f) + '"><b>' + (f === fams[0] && fams.length > 1 ? '⭐ ' : '') + esc(prodName(c0)) + '</b><br><span style="color:#aaa;font-size:14px">' + a.length + ' מק״טים' + (cols.length ? ' · ' + esc(cols.join(', ')) : '') + '</span></button>'; }).join('') + '</div>';
+        } else if (curF) {
+          var list = byF[curF];
+          h += (fams.length > 1 ? '<div class="act"><button type="button" data-a="famback">⬅️ מוצר אחר</button></div>' : '') +
+            '<p class="hint">' + (fams.length > 1 ? 'שלב 2 – ' : '') + '<b>' + esc(prodName(list[0])) + '</b> – בחרו צבע ואריזה:</p><div class="acl" style="display:block;max-height:none">' + list.map(function(c, ci){
+              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (ci === 0 && list.length > 1 && curF === fams[0] ? '⭐ ' : '') + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + szTxt(c.size) + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
+        }
+        h += '<div class="fr" data-nomic style="margin-top:8px"><input class="odQ" placeholder="🔎 חיפוש מק״ט או מוצר…" autocomplete="off"></div><div class="acl odR" style="display:none"></div>';
+      }
+      h += '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;min-width:0"><label class="fl" style="margin-top:0">כמות (' + esc(l.unit || 'יח׳') + ')</label><div class="fr" data-nomic><input inputmode="decimal" data-f="qty" value="' + (l.qty === null || l.qty === undefined ? '' : l.qty) + '"></div></div>' +
+        '<div style="flex:1;min-width:0"><label class="fl" style="margin-top:0">מחיר ליחידה ₪</label><div class="fr" data-nomic><input inputmode="decimal" data-f="price" value="' + (l.price === null || l.price === undefined ? '' : l.price) + '"></div></div></div>';
+      var fl = l.flags || [];
+      if (fl.indexOf('qtyGuess') >= 0) h += '<p class="hint" style="color:#ffcc80">⚠️ הכמות לא נאמרה במפורש (בלי "יחידות") – לוודא</p>';
+      if (fl.indexOf('priceGuess') >= 0) h += '<p class="hint" style="color:#ffcc80">⚠️ המחיר לא נאמר במפורש (בלי "שקל") – לוודא</p>';
+      if (fl.indexOf('carton') >= 0 || fl.some(function(f){ return /^priceFor:/.test(f); })) h += '<p class="hint" style="color:#ffcc80">⚠️ נאמר בקרטונים / מחיר לא ליחידה – בטופס הכמות והמחיר הם ליחידת המק״ט. כדאי להמיר ליחידות.</p>';
+      if (l.unit && l.unit !== 'יח׳') h += '<div class="act"><button type="button" data-a="units">🔢 ליחידות (הכמות תימחק – כתבו כמה יחידות)</button></div>';
+      if (l.note) h += '<p class="hint">📝 נאמר גם: ' + esc(l.note) + '</p>';
+      h += '<p class="meta odLT" style="margin-top:6px">סה״כ שורה: ' + money(lineTotal(l)) + ' ₪</p>';
+      if (info) h += '<label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:16px;padding:10px;border-radius:10px;background:' + (l.ok ? '#0f2a12' : '#2a1a08') + '"><input type="checkbox" data-a="ok" ' + (l.ok ? 'checked' : '') + ' style="width:24px;height:24px"> בדקתי: מק״ט, צבע, אריזה, כמות ומחיר</label>';
+      h += '<div class="act"><button type="button" data-a="del" style="border-color:#c62828;background:#2a0f0f">🗑️ מחיקת שורה</button></div></div>';
+      return h;
+    }).join('') || '<p class="hint">אין שורות. לחצו "הוספת מוצר".</p>';
+    tot();
+    wire();
+  }
+  function tot(){
+    var sub = L.reduce(function(s, l){ return s + lineTotal(l); }, 0), vat = Math.round(sub * VAT_RATE) / 100;
+    var bad = L.filter(function(l){ return !l.sku || !l.ok || !(Number(l.qty) > 0) || !(Number(l.price) >= 0) || l.price === '' || l.price === null; }).length;
+    $('odTot').innerHTML = '<p>סה״כ לפני מע״מ: <b>' + money(sub) + ' ₪</b><br>מע״מ ' + VAT_RATE + '%: ' + money(vat) + ' ₪<br>סה״כ כולל מע״מ: <b>' + money(sub + vat) + ' ₪</b></p>' + (bad ? '<p style="color:#ffcc80">נשארו ' + bad + ' שורות שלא אושרו</p>' : '<p style="color:#9be3a0">✔ כל השורות אושרו</p>') + (sub > 100000 ? '<p style="color:#ff8a80">⚠️ סכום גבוה – לוודא כמויות ומחירים</p>' : '');
+    $('odNext').disabled = !!bad || !L.length; $('odNext').style.opacity = (bad || !L.length) ? '.5' : '1';
+  }
+  function wire(){
+    var cards = $('odL').querySelectorAll('.ol');
+    for (var k = 0; k < cards.length; k++) (function(card){
+      var i = +card.getAttribute('data-i'), l = L[i];
+      card.querySelectorAll('[data-f]').forEach(function(inp){ inp.oninput = function(){ var v = this.value.replace(',', '.').replace(/[^\d.]/g, ''); l[this.getAttribute('data-f')] = v === '' ? null : Number(v); l.ok = false; odSave(); var cb = card.querySelector('[data-a=ok]'); if (cb) cb.checked = false; card.style.borderColor = l.sku ? '#ef6c00' : '#c62828'; var lt = card.querySelector('.odLT'); if (lt) lt.textContent = 'סה״כ שורה: ' + money(lineTotal(l)) + ' ₪'; tot(); }; });
+      card.querySelectorAll('[data-a]').forEach(function(b){ var a = b.getAttribute('data-a');
+        if (a === 'ok') b.onchange = function(){ if (this.checked && (!(Number(l.qty) > 0) || l.price === null || l.price === '' || !(Number(l.price) >= 0))) { this.checked = false; return alert('חסרים כמות או מחיר בשורה ' + (i + 1)); }
+          var fl = l.flags || [], inf = skuInfo(l.sku), mm = mism(l, inf);
+          if (this.checked && l.unit !== 'יח׳' && fl.indexOf('unitMismatch') >= 0) { this.checked = false; return alert('בשורה ' + (i + 1) + ' הכמות ב' + l.unit + ' אבל המחיר ליחידה. כתבו את הכמות ביחידות (לחצו "🔢 ליחידות") לפני האישור.'); }
+          if (this.checked && l.unit !== 'יח׳' && !confirm('בשורה ' + (i + 1) + ' הכמות היא ' + l.qty + ' ' + l.unit + ', והמחיר ' + l.price + ' ₪ ל' + l.unit + '. כך זה יופיע בטופס. נכון?')) { this.checked = false; return; }
+          if (this.checked && mm.length && !confirm('שימו לב בשורה ' + (i + 1) + ':\n' + mm.join('\n') + '\n\nלאשר בכל זאת את ' + l.sku + '?')) { this.checked = false; return; } if (this.checked && Number(l.price) === 0 && !confirm('המחיר בשורה ' + (i + 1) + ' הוא 0 ₪. זה נכון?')) { this.checked = false; return; } l.ok = this.checked; odSave(); draw(); };
+        if (a === 'fam') b.onclick = function(){ l.famPick = this.getAttribute('data-f'); odSave(); draw(); };
+        if (a === 'famback') b.onclick = function(){ l.famPick = ''; odSave(); draw(); };
+        if (a === 'pick') b.onclick = function(){ l.sku = this.getAttribute('data-s'); l.state = 'ok'; l.ok = false; odSave(); draw(); };
+        if (a === 'chg') b.onclick = function(){ var inf = skuInfo(l.sku); l.cands = (window.__dvIdx || []).filter(function(x){ return inf && x.fam === inf.fam; }).map(function(x){ return x.sku; }).slice(0, 200); l.famPick = inf ? inf.fam : ''; l.sku = ''; l.ok = false; l.why = 'בחרו מק״ט אחר מאותו מוצר, או חפשו'; odSave(); draw(); };
+        if (a === 'units') b.onclick = function(){ l.unit = 'יח׳'; l.qty = null; l.flags = (l.flags || []).filter(function(f){ return f !== 'carton' && f !== 'unitMismatch'; }); l.ok = false; odSave(); draw(); };
+        if (a === 'del') b.onclick = function(){ if (!confirm('למחוק את שורה ' + (i + 1) + '?')) return; L.splice(i, 1); odSave(); draw(); };
+      });
+      var q = card.querySelector('.odQ'), rl = card.querySelector('.odR');
+      if (q) q.oninput = function(){ var v = q.value.trim(); if (v.length < 2) { rl.style.display = 'none'; return; }
+        var res = searchPL(v, 25, 'only'); rl.innerHTML = res.map(function(it){ return '<button type="button" data-s="' + esc(it.sku) + '"><b dir="ltr">' + esc(it.sku) + '</b> · ' + esc(it.d || it.name) + '</button>'; }).join('') || '<p class="hint" style="padding:8px">לא נמצא</p>'; rl.style.display = 'block';
+        rl.querySelectorAll('button').forEach(function(bb){ bb.onclick = function(){ l.sku = this.getAttribute('data-s'); l.state = 'ok'; l.ok = false; odSave(); draw(); }; }); };
+    })(cards[k]);
+  }
+  $('odAdd').onclick = function(){ L.push({ said: '', state: 'none', why: 'חפשו את המוצר (שם, מק״ט או צבע)', sku: '', cands: [], qty: null, unit: 'יח׳', price: null, flags: [], ok: false }); odSave(); draw(); setTimeout(function(){ var qs = $('odL').querySelectorAll('.odQ'); if (qs.length) qs[qs.length - 1].focus(); }, 50); };
+  $('odSay').onclick = function(){
+    if (!window.speechSynthesis) return alert('הטלפון לא תומך בהקראה');
+    var t = L.map(function(l, i){ var inf = skuInfo(l.sku); return 'שורה ' + (i + 1) + ': ' + (l.qty || 'בלי כמות') + ' ' + (l.unit === 'יח׳' ? 'יחידות' : l.unit) + ', ' + (inf ? inf.d.replace(/[A-Z]{2,}\s?/g, ' ') : 'מוצר לא נבחר') + ', ' + (l.price !== null && l.price !== '' ? l.price + ' שקל ליחידה' : 'בלי מחיר') + '.'; }).join(' ');
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'he-IL'; u.rate = 0.95; speechSynthesis.speak(u); } catch(e){}
+  };
+  $('odNext').onclick = function(){ if (this.disabled) return; try { speechSynthesis.cancel(); } catch(e){} X.orderCustomer(); };
+  draw();
+}
+
+// ---------- step 3: customer details ----------
+X.orderCustomer = function(){
+  var specs = orderSpecs();
+  var r = openOv('🧾 פרטי הלקוח', field('שם הלקוח *', 'ocN', { ph: 'שם החברה / הלקוח' }) +
+    '<label class="fl">ח״פ / עוסק מורשה</label><div class="fr" data-nomic><input id="ocI" inputmode="numeric" placeholder="9 ספרות" maxlength="11"></div>' +
+    '<label style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:16px"><input type="checkbox" id="ocNo" style="width:22px;height:22px"> אין ח״פ כרגע (המשרד ישלים)</label>' +
+    field('איש קשר (לא חובה)', 'ocC', { ph: 'שם איש הקשר' }) + field('טלפון (לא חובה)', 'ocP', { ph: '050-0000000', nomic: true }) +
+    field('כתובת אספקה (לא חובה)', 'ocA', { ph: 'עיר, רחוב' }) + field('הערות להזמנה (לא חובה)', 'ocR', { area: true, ph: 'מועד אספקה, תנאים…' }) +
+    (specs.length ? '<label class="fl">📄 מפרט טכני לצרף</label>' + specs.map(function(s, i){ return '<label style="display:flex;gap:10px;align-items:center;margin:6px 0;font-size:16px"><input type="checkbox" class="ocS" data-i="' + i + '" checked style="width:22px;height:22px"> ' + esc(s.name) + '</label>'; }).join('') : '') +
+    '<button class="send2" type="button" id="ocGo">🧾 הפקת טופס ההזמנה</button>', function(){});
+  $('ocN').value = OD.customer || ''; $('ocI').value = OD.cid || ''; $('ocNo').checked = !!OD.nocid; $('ocC').value = OD.contact || ''; $('ocP').value = OD.phone || ''; $('ocA').value = OD.address || ''; $('ocR').value = OD.note || '';
+  $('ocI').oninput = function(){ if (this.value.trim()) $('ocNo').checked = false; };
+  addMics(r);
+  $('ocGo').onclick = function(){
+    var b = this; OD.customer = $('ocN').value.trim(); OD.cid = $('ocI').value.replace(/\D/g, ''); OD.nocid = $('ocNo').checked; OD.contact = $('ocC').value.trim(); OD.phone = $('ocP').value.trim(); OD.address = $('ocA').value.trim(); OD.note = $('ocR').value.trim();
+    OD.specs = []; r.querySelectorAll('.ocS').forEach(function(c){ if (c.checked) OD.specs.push(specs[+c.getAttribute('data-i')]); });
+    odSave();
+    if (OD.customer.length < 2) return alert('חובה למלא שם לקוח');
+    if (!OD.lines.length || OD.lines.some(function(l){ return !l.ok || !l.sku || !(Number(l.qty) > 0); })) { alert('יש שורות שלא אושרו – חוזרים לבדיקה'); return X.orderReview(); }
+    if (!OD.cid && !OD.nocid) return alert('יש ללקוח ח״פ? אם כן – כתבו אותו. אם לא – סמנו "אין ח״פ כרגע".');
+    if (OD.cid && (OD.cid.length < 8 || OD.cid.length > 9)) return alert('ח״פ צריך להיות 8–9 ספרות');
+    b.disabled = true; b.textContent = '⏳ מפיק…';
+    ordApi('order_create', { customer: OD.customer, company_id: OD.cid, no_company_id: OD.nocid, contact: OD.contact, phone: OD.phone, address: OD.address, note: OD.note, raw_text: learnText(),
+      lines: OD.lines.map(function(l){ return { sku: l.sku, qty: l.qty, price: l.price, unit: l.unit === 'קרטון' ? 'קרטון' : (l.unit || 'יח׳') }; }) })
+      .then(function(j){ if (!j.ok) { alert(j.msg || 'לא הופק'); if (j.relogin) closeOv(); return; } OD.made = j.order; odSave(); X.orderDone(); })
+      .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); })
+      .then(function(){ b.disabled = false; b.textContent = '🧾 הפקת טופס ההזמנה'; });
+  };
+};
+// what was said → which SKU the agent finally chose, when it differs from the suggestion (or nothing was recognized)
+function learnText(){
+  var fx = (OD.lines || []).filter(function(l){ return l.said && l.sku && l.sku !== l.sugg; }).map(function(l){ return l.said.replace(/[|=>#]/g, ' ').slice(0, 120) + ' => ' + l.sku + (l.sugg ? ' (הוצע ' + l.sugg + ')' : ' (לא זוהה)'); });
+  return (OD.raw || '').slice(0, 900) + (OD.ai ? ' ## AI' : '') + (fx.length ? ' ## תיקונים: ' + fx.join(' | ') : '');
+}
+function orderSpecs(){
+  var seen = {}, out = [];
+  (OD.lines || []).forEach(function(l){ var inf = skuInfo(l.sku); if (inf && inf.spec && !seen[inf.spec.f]) { seen[inf.spec.f] = 1; out.push({ f: inf.spec.f, name: inf.spec.name.replace(/\s*[–-]\s*מפרט.*$/, '') }); } });
+  return out;
+}
+
+// ---------- the fixed Devtec order form (drawn on the phone → PDF) ----------
+function orderHtml(o){
+  var td = 'padding:7px 6px;border:1px solid #cfd8cf;font-size:13px;vertical-align:top';
+  var rows = o.lines.map(function(l){ return '<tr><td style="' + td + ';text-align:center">' + l.n + '</td><td style="' + td + ';direction:ltr;text-align:left;white-space:nowrap;font-weight:700">' + esc(l.sku) + '</td><td style="' + td + '">' + esc(l.desc) + '</td><td style="' + td + ';text-align:center;white-space:nowrap">' + qtyTxt(l.qty) + ' ' + esc(l.unit || '') + '</td><td style="' + td + ';text-align:left;white-space:nowrap">' + money(l.price) + '</td><td style="' + td + ';text-align:left;white-space:nowrap;font-weight:700">' + money(l.total) + '</td></tr>'; }).join('');
+  var th = 'padding:8px 6px;border:1px solid #2e7d32;background:#40af49;color:#fff;font-size:13px;text-align:center';
+  var kv = function(k, v){ return v ? '<div style="margin:2px 0"><span style="color:#555">' + k + ':</span> <b>' + esc(v) + '</b></div>' : ''; };
+  return '<div style="width:794px;box-sizing:border-box;padding:34px 40px 28px;background:#fff;color:#111;font-family:Arial,\'Noto Sans Hebrew\',sans-serif;direction:rtl;text-align:right;position:relative">' +
+    (o.test ? '<div style="position:absolute;top:360px;left:0;right:0;text-align:center;font-size:72px;font-weight:900;color:rgba(200,0,0,.12);transform:rotate(-20deg)">טופס בדיקה</div>' : '') +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #40af49;padding-bottom:12px">' +
+      '<div style="font-size:12px;line-height:1.55;color:#333"><div style="font-size:16px;font-weight:800;color:#111">' + DEVTEC.name + '</div>ח.פ. ' + DEVTEC.id + '<br>' + DEVTEC.addr + ' · ' + DEVTEC.po + '<br>טל׳ ' + DEVTEC.tel + ' · פקס ' + DEVTEC.fax + '<br>' + DEVTEC.mail + ' · ' + DEVTEC.web + '</div>' +
+      '<img src="logo-devtec.png" style="height:52px;margin-top:4px" alt="devtec"></div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:16px 0 10px"><div style="font-size:30px;font-weight:900;color:#111">טופס הזמנה</div><div style="font-size:14px;text-align:left;line-height:1.6">מס׳ <b>' + esc(o.no) + '</b><br>תאריך: <b>' + esc(o.date) + '</b></div></div>' +
+    '<div style="display:flex;gap:12px;margin-bottom:12px"><div style="flex:1.4;border:1px solid #cfd8cf;border-radius:8px;padding:10px 12px;font-size:13px;background:#f6fbf6"><div style="font-weight:800;color:#2e7d32;margin-bottom:4px">פרטי הלקוח</div>' + kv('שם הלקוח', o.customer) + kv('ח.פ.', o.company_id || 'לא נמסר') + kv('איש קשר', o.contact) + kv('טלפון', o.phone) + kv('כתובת אספקה', o.address) + '</div>' +
+      '<div style="flex:1;border:1px solid #cfd8cf;border-radius:8px;padding:10px 12px;font-size:13px"><div style="font-weight:800;color:#2e7d32;margin-bottom:4px">איש המכירות</div>' + kv('שם', o.agent) + kv('טלפון', o.agent_phone) + '</div></div>' +
+    '<table style="width:100%;border-collapse:collapse;margin-top:4px"><thead><tr><th style="' + th + ';width:28px">#</th><th style="' + th + '">קוד פריט</th><th style="' + th + '">תיאור פריט</th><th style="' + th + '">כמות</th><th style="' + th + '">מחיר ליח׳ ₪</th><th style="' + th + '">סה״כ ₪</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div style="display:flex;justify-content:flex-end;margin-top:10px"><table style="border-collapse:collapse;min-width:300px;font-size:14px">' +
+      '<tr><td style="padding:6px 10px;border:1px solid #cfd8cf">סה״כ לפני מע״מ</td><td style="padding:6px 10px;border:1px solid #cfd8cf;text-align:left">' + money(o.subtotal) + ' ₪</td></tr>' +
+      '<tr><td style="padding:6px 10px;border:1px solid #cfd8cf">מע״מ ' + o.vat_rate + '%</td><td style="padding:6px 10px;border:1px solid #cfd8cf;text-align:left">' + money(o.vat) + ' ₪</td></tr>' +
+      '<tr><td style="padding:8px 10px;border:1px solid #2e7d32;background:#40af49;color:#fff;font-weight:800">סה״כ לתשלום כולל מע״מ</td><td style="padding:8px 10px;border:1px solid #2e7d32;background:#40af49;color:#fff;font-weight:800;text-align:left">' + money(o.total) + ' ₪</td></tr></table></div>' +
+    (o.note ? '<div style="margin-top:10px;font-size:13px;border:1px solid #cfd8cf;border-radius:8px;padding:8px 12px"><b>הערות:</b> ' + esc(o.note) + '</div>' : '') +
+    '<div style="margin-top:12px;font-size:13px;border:1px solid #cfd8cf;border-radius:8px;padding:8px 12px;background:#f6fbf6"><b>פרטים להעברה בנקאית:</b> ' + DEVTEC.bank + '</div>' +
+    '<div style="margin-top:16px;border:2px solid #111;border-radius:8px;padding:12px 14px;font-size:14px"><div style="font-weight:800;margin-bottom:14px">אישור הלקוח – אנו מאשרים את ההזמנה לעיל</div>' +
+      '<div style="display:flex;gap:14px;white-space:nowrap"><div style="flex:1.1">שם החותם: _______________</div><div style="flex:1.2">חתימה וחותמת: _______________</div><div style="flex:.8">תאריך: __________</div></div></div>' +
+    '<div style="margin-top:16px;font-size:11px;color:#555;line-height:1.6;border-top:1px solid #ddd;padding-top:8px">טופס זה הופק באמצעות מערכת הכנת ההזמנות של דבטק ונועד לבדיקת הלקוח ולחתימתו. <b>ההזמנה המחייבת היא טופס ההזמנה שיופק במערכת SAP של דבטק</b> לאחר קליטת הטופס החתום במשרד. המחירים בש״ח. ט.ל.ח.</div>' +
+    '</div>';
+}
+var _libs = null;
+function loadLibs(){
+  if (_libs) return _libs;
+  function s(src){ return new Promise(function(ok, no){ var e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); }
+  _libs = Promise.all([s('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'), s('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]).catch(function(e){ _libs = null; throw e; });
+  return _libs;
+}
+function makeOrderPdf(o){
+  return loadLibs().then(function(){
+    var host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
+    host.innerHTML = orderHtml(o); document.body.appendChild(host);
+    var img = host.querySelector('img');
+    var ready = img && !img.complete ? new Promise(function(ok){ img.onload = img.onerror = ok; }) : Promise.resolve();
+    return ready.then(function(){ return window.html2canvas(host.firstChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }); })
+      .then(function(cv){
+        host.parentNode.removeChild(host);
+        var pdf = new window.jspdf.jsPDF({ orientation: 'p', unit: 'pt', format: 'a4', compress: true });
+        var pw = pdf.internal.pageSize.getWidth(), phh = pdf.internal.pageSize.getHeight();
+        var pagePx = Math.floor(cv.width * phh / pw), y = 0, first = true;
+        while (y < cv.height) {
+          var h = Math.min(pagePx, cv.height - y), part = document.createElement('canvas'); part.width = cv.width; part.height = h;
+          var cx = part.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, part.width, h); cx.drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+          if (!first) pdf.addPage(); first = false;
+          pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, h * pw / cv.width);
+          y += pagePx;
+        }
+        var blob = pdf.output('blob');
+        return { blob: blob, file: new File([blob], 'טופס הזמנה ' + o.no + ' - דבטק - ' + o.customer.replace(/[\\\/:*?"<>|]/g, ' ') + '.pdf', { type: 'application/pdf' }), preview: cv.toDataURL('image/jpeg', 0.7) };
+      }, function(e){ if (host.parentNode) host.parentNode.removeChild(host); throw e; });
+  });
+}
+function blobToDataUrl(b){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = no; r.readAsDataURL(b); }); }
+function specFiles(list){ return Promise.all((list || []).map(function(s){ return fetch(FILE + encodeURIComponent(s.f)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, s.name + '.pdf'), { type: bl.type || 'application/pdf' }); }); }).catch(function(){ return null; }); })).then(function(a){ return a.filter(Boolean); }); }
+
+// ---------- step 4: the form is ready – WhatsApp / email / download ----------
+X.orderDone = function(){
+  var o = OD.made;
+  var r = openOv('✅ טופס הזמנה ' + o.no, '<p class="note" id="odWait">⏳ מכין את הטופס…</p><img id="odPrev" style="display:none;width:100%;border-radius:8px;border:1px solid #333;background:#fff">' +
+    '<div id="odAct" style="display:none">' + (o.test ? '<p class="hint" style="color:#ffe082">🧪 מצב בדיקה – מספר הבדיקה מופיע בטופס, מייל יגיע רק ליניב</p>' : '') +
+    '<button class="send2" type="button" id="odWa" style="background:#25d366">📤 שליחה בוואטסאפ' + (OD.specs && OD.specs.length ? ' + מפרט' : '') + '</button>' +
+    '<label class="fl">✉️ מייל הלקוח</label><div class="fr" data-nomic><input id="odEm" type="email" inputmode="email" dir="ltr" placeholder="name@company.co.il"></div>' +
+    field('הודעה ללקוח (לא חובה)', 'odMsg', { area: true, ph: 'כמה מילים אישיות…' }) +
+    '<button class="send2" type="button" id="odMail">✉️ שליחה במייל מתיבת דבטק</button>' +
+    '<div class="btns" style="margin-top:14px"><button type="button" id="odDl">⬇️ הורדת PDF</button><button type="button" id="odFix">✏️ תיקון (טופס חדש)</button><button type="button" id="odNew2">🆕 הזמנה חדשה</button></div></div>', function(){});
+  addMics(r);
+  var made = null;
+  makeOrderPdf(o).then(function(m){ made = m; $('odWait').style.display = 'none'; $('odPrev').src = m.preview; $('odPrev').style.display = 'block'; $('odAct').style.display = 'block'; })
+    .catch(function(){ $('odWait').innerHTML = '⚠️ לא הצלחתי להכין את הקובץ. <button type="button" class="chip" id="odRetry">נסו שוב</button>'; $('odRetry').onclick = X.orderDone; });
+  var specP = null; function specs(){ if (!specP) specP = specFiles(OD.specs); return specP; }
+  if (OD.specs && OD.specs.length) specs();
+  $('odWa').onclick = function(){ var b = this; if (!made) return; b.disabled = true; var old = b.textContent; b.textContent = '⏳ מכין…';
+    specs().then(function(sf){ var files = [made.file].concat(sf);
+      if (navigator.canShare && navigator.canShare({ files: files })) return navigator.share({ files: files, title: 'טופס הזמנה ' + o.no }).then(function(){ ordApi('order_wa', { no: o.no }).catch(function(){}); });
+      if (navigator.canShare && navigator.canShare({ files: [made.file] })) return navigator.share({ files: [made.file], title: 'טופס הזמנה ' + o.no }).then(function(){ ordApi('order_wa', { no: o.no }).catch(function(){}); alert('המפרט לא נכנס לשיתוף – אפשר לשלוח אותו מהבוט.'); });
+      dlBlob(made.file); alert('הטלפון לא תומך בשיתוף ישיר – הקובץ ירד לטלפון, שלחו אותו מהוואטסאפ.'); })
+      .catch(function(e){ if (!e || e.name !== 'AbortError') alert('⚠️ השיתוף לא הצליח'); }).then(function(){ b.disabled = false; b.textContent = old; }); };
+  $('odMail').onclick = function(){ var b = this, em = $('odEm').value.trim(); if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i.test(em)) return alert('כתבו מייל תקין של הלקוח'); if (!made) return;
+    if (!confirm('לשלוח את טופס ההזמנה ' + o.no + ' ל-' + em + '?')) return;
+    b.disabled = true; var old = b.textContent; b.textContent = '⏳ שולח…';
+    Promise.all([blobToDataUrl(made.blob), specs().then(function(sf){ return Promise.all(sf.map(function(f){ return blobToDataUrl(f).then(function(d){ return { name: f.name, data: d }; }); })); })])
+      .then(function(a){ return ordApi('order_send', { no: o.no, email: em, message: $('odMsg').value.trim(), pdf: a[0], specs: a[1] }); })
+      .then(function(j){ alert(j.msg || (j.ok ? '✅ נשלח' : 'לא נשלח')); if (j.ok) b.textContent = '✅ נשלח ל-' + em; else b.textContent = old; })
+      .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); b.textContent = old; }).then(function(){ b.disabled = false; }); };
+  $('odDl').onclick = function(){ if (made) dlBlob(made.file); };
+  $('odFix').onclick = function(){ OD.made = null; OD.lines.forEach(function(l){ l.ok = false; }); odSave(); X.orderReview(); };
+  $('odNew2').onclick = function(){ odClear(); X.order(); };
+};
+function dlBlob(f){ var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 30000); }
+
+// ---------- absence report → management (Hila) ----------
+X.absence = function(){
+  var iso = function(d){ return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  var today = new Date(), tom = new Date(Date.now() + 86400000);
+  var NOTE = '📌 מי שדיווח באפליקציה – אין צורך לדווח גם במייל או בוואטסאפ.';
+  var r = openOv('🌴 דיווח היעדרות', '<div id="abForm"><p class="hint">הדיווח נשלח להנהלה. ' + NOTE.replace('📌 ', '') + '</p>' + field('השם שלך', 'abN', { ph: 'שם ושם משפחה', nomic: true }) +
+    '<label class="fl">סוג</label>' + btnGroup('abK', [['vacation', '🏖️ חופש'], ['sick', '🤒 מחלה']]) +
+    '<label class="fl">מתי?</label>' + btnGroup('abW', [['today', 'היום'], ['tom', 'מחר'], ['range', '📅 תאריכים']]) +
+    '<div id="abR" style="display:none"><div style="display:flex;gap:8px"><div style="flex:1"><label class="fl">מתאריך</label><div class="fr" data-nomic><input type="date" id="abF"></div></div><div style="flex:1"><label class="fl">עד תאריך</label><div class="fr" data-nomic><input type="date" id="abT"></div></div></div></div>' +
+    '<p class="hint" id="abSum" style="font-size:16px;color:#9be3a0"></p>' +
+    field('הערה (לא חובה)', 'abX', { area: true, ph: 'למשל: זמין בטלפון' }) + '<button class="send2" type="button" id="abGo">שלח להנהלה</button></div><div id="abConf" style="display:none"></div>');
+  $('abN').value = agentName() || (get('dv_name') !== 'ניהול' ? get('dv_name') || '' : '');
+  var k = radio(r, 'abK'), when = '', ws = r.querySelectorAll('#abW button'), sumTxt = '';
+  $('abF').value = iso(today); $('abT').value = iso(today);
+  var fmt = function(s){ return s.split('-').reverse().join('.'); };
+  function sum(){ var f = $('abF').value, t = $('abT').value || f; sumTxt = ''; if (!f) { $('abSum').textContent = ''; return; }
+    var a = new Date(f + 'T12:00:00'), b = new Date(t + 'T12:00:00'), n = 0; if (b < a) { $('abSum').textContent = '⚠️ תאריך הסיום לפני ההתחלה'; return; }
+    for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (d.getDay() !== 5 && d.getDay() !== 6) n++;
+    sumTxt = (f === t ? fmt(f) : fmt(f) + ' – ' + fmt(t)) + ' · ' + n + (n === 1 ? ' יום עבודה' : ' ימי עבודה');
+    $('abSum').textContent = sumTxt; }
+  for (var i = 0; i < ws.length; i++) ws[i].onclick = function(){ for (var q = 0; q < ws.length; q++) ws[q].classList.remove('on'); this.classList.add('on'); when = this.getAttribute('data-v');
+    $('abR').style.display = when === 'range' ? 'block' : 'none';
+    if (when === 'today') { $('abF').value = iso(today); $('abT').value = iso(today); }
+    if (when === 'tom') { $('abF').value = iso(tom); $('abT').value = iso(tom); }
+    if (when === 'range') { $('abF').value = iso(tom); $('abT').value = iso(tom); }
+    sum(); };
+  $('abF').onchange = function(){ if (!$('abT').value || $('abT').value < $('abF').value) $('abT').value = $('abF').value; sum(); };
+  $('abT').onchange = sum;
+  addMics(r);
+  function card(title, n, extra){
+    var kk = k() === 'sick' ? '🤒 מחלה' : '🏖️ חופש', nt = $('abX').value.trim();
+    return '<div style="background:#111;border:1px solid #40af49;border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:17px;line-height:1.8">' +
+      '<div style="font-weight:700;color:#9be3a0;margin-bottom:4px">' + title + '</div>' +
+      '<div>👤 ' + esc(n) + '</div><div>' + kk + '</div><div>📅 ' + esc(sumTxt) + '</div>' + (nt ? '<div>📝 ' + esc(nt) + '</div>' : '') + '</div>' + (extra || '') +
+      '<div style="background:#2a2410;border:1px solid #e0c36a;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:16px;color:#ffe9a8;font-weight:600">' + NOTE + '</div>'; }
+  $('abGo').onclick = function(){
+    var n = $('abN').value.trim(); if (!okName(n)) return alert('כתבו את השם שלכם (עד 3 מילים)'); if (!k()) return alert('בחרו חופש או מחלה'); if (!when) return alert('בחרו מתי');
+    if ($('abT').value < $('abF').value) return alert('תאריך הסיום לפני ההתחלה');
+    sum(); var c = $('abConf');
+    c.innerHTML = card('בדקו שהפרטים נכונים:', n) + '<button class="send2" type="button" id="abOk">✔ מאשר – שלח להנהלה</button><button class="send2" type="button" id="abBack" style="background:#222;color:#fff;margin-top:8px">✏️ חזרה לתיקון</button>';
+    $('abForm').style.display = 'none'; c.style.display = 'block';
+    $('abBack').onclick = function(){ c.style.display = 'none'; $('abForm').style.display = 'block'; };
+    $('abOk').onclick = function(){ var b = this; if (b.disabled) return; b.disabled = true; b.textContent = '⏳ שולח…';
+      if (curGroup() === 'agents' && !agentName()) set('dv_agent', n);
+      ordApi('absence', { name: n, kind: k(), from: $('abF').value, to: $('abT').value, note: $('abX').value.trim() }).then(function(j){
+        if (j && j.ok) { var test = /בדיקה/.test(j.msg || '');
+          c.innerHTML = '<div class="okmsg">✅ הדיווח נשלח להנהלה' + (test ? ' (מצב בדיקה – נשלח רק ליניב)' : '') + '</div>' + card('מה נשלח:', n) + (j.notified ? '<p class="hint">📧 נשלחה הודעה גם לעובד שעל שמו הדיווח.</p>' : '<p class="hint" style="color:#ffcf6b">השם לא נמצא ברשימת העובדים – הדיווח נשלח להנהלה, אבל לא נשלחה הודעה לעובד.</p>') + '<button class="send2" type="button" id="okClose">סגירה</button>';
+          $('okClose').onclick = closeOv; refreshMe(true); }
+        else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; } })
+      .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; }); };
+  };
+};
+
 // ---------- bell / badges / promo ----------
 function refreshBell(){
   applyBeta();
-  var g = curGroup(), n = unreadCount(), show = isBeta() && !!g && (curScreen === 'chat' || curScreen === 'panel' || curScreen === 'collect');
+  var g = curGroup(), n = unreadCount(), show = isBeta() && !!g && (curScreen === 'chat' || curScreen === 'panel' || curScreen === 'collect' || curScreen === 'home');
+  homeFill();
   var bell = $('bell'); bell.style.display = show ? 'block' : 'none'; bell.innerHTML = '🔔' + (n ? '<span class="bd">' + n + '</span>' : '');
   var tm = $('tMsgs'); if (tm) tm.innerHTML = '🔔 הודעות' + (n ? '<span class="bd">' + n + '</span>' : '');
   var pb = document.querySelector('#panel [data-x=msgs]'); if (pb) { var old = pb.querySelector('.bd'); if (old) old.parentNode.removeChild(old); if (n) { var s = document.createElement('span'); s.className = 'bd'; s.textContent = n; pb.insertBefore(s, pb.firstChild.nextSibling); } }
@@ -846,9 +1288,12 @@ function refreshBell(){
 }
 $('bell').onclick = function(){ X.msgs(); };
 $('tMsgs').onclick = function(){ X.msgs(); };
+$('tHome').onclick = function(){ if (curGroup() === 'agents') openHome(); else if (catSaved()) openPanel(catSaved()); else openHome(); };
 $('tPrice').onclick = function(){ X.price(); };
 $('tShort').onclick = function(){ X.shortage(); };
 $('tStock').onclick = function(){ X.stock(); };
+$('tOrder').onclick = function(){ X.order(); };
+$('tAbs').onclick = function(){ X.absence(); };
 $('tPromo').onclick = function(){ X.promoView(); };
 var meBusy = false;
 // 9.12.2026: at most one check every 2 minutes (saves n8n executions); force = right after a real action (login, form sent, promo ended, push opened)
@@ -935,7 +1380,7 @@ X.install = function(forPromo){
 // ---------- collection & bookkeeping entry ----------
 function openCollect(){
   head('דבטק – אפליקציה', '💰 גבייה והנהלת חשבונות');
-  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button><button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   wireX($('panel')); screen('panel'); curScreen = 'collect'; refreshBell(); refreshMe();
 }
 // ---------- product suggestions while typing in the agents bot ----------
@@ -984,7 +1429,7 @@ function appStart(){
 var start = catSaved();
 if (start === 'warehouse' || start === 'manage') openPanel(start);
 else if (start === 'collect') openCollect();
-else if (authed) openChat();
+else if (authed) openHome();
 else openCats();
 appStart();
 })();
