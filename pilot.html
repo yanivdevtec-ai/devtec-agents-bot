@@ -912,7 +912,7 @@ X.order = function(){
         var res = window.DvOrder.parse(t, window.__dvRaw, window.__dvIdx);
         if (!res.length) return alert('לא זיהיתי מוצרים. נסו לכתוב שם מוצר, כמות ומחיר.');
         OD.ai = false;
-        OD.lines = res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; });
+        OD.lines = res.map(function(L){ return { said: L.said, sugg: L.pick ? L.pick.sku : ((L.cands || [])[0] || {}).sku || '', state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; });
         odSave(); X.orderReview();
       }
       // AI reading (pilot – management phones): the model gets the words + the WHOLE product list, picks the product;
@@ -935,7 +935,7 @@ X.order = function(){
             (a.alt_products || []).forEach(function(n){ var f2 = CAT.fams[n]; if (f2) (window.__dvIdx || []).forEach(function(x){ if (x.fam === f2 && list.indexOf(x.sku) < 0) list.push(x.sku); }); });
             var st = fam && a.certain && pk.unique ? 'ok' : (list.length ? 'choose' : 'none');
             var flags = []; if (a.price_per && a.price_per !== 'יחידה' && a.price !== null) flags.push('priceFor:' + a.price_per); if (a.unit === 'קרטון') flags.push('carton');
-            return { said: a.said || '', state: st, why: a.question || pk.why || (st === 'none' ? 'המוצר לא נמצא – חפשו' : ''), sku: st === 'ok' ? pk.list[0].sku : '',
+            return { said: a.said || '', sugg: pk.list.length ? pk.list[0].sku : '', state: st, why: a.question || pk.why || (st === 'none' ? 'המוצר לא נמצא – חפשו' : ''), sku: st === 'ok' ? pk.list[0].sku : '',
               famPick: fam && !(a.alt_products || []).length ? fam : '', cands: list.slice(0, 200), qty: a.qty, unit: a.unit || 'יח׳', price: a.price, flags: flags,
               color: D.colorOf(a.color || ''), pack: D.packOf(a.pack || ''), size: D.sizeOf(a.pack || ''), note: '', ok: false, ai: true };
           });
@@ -1077,13 +1077,18 @@ X.orderCustomer = function(){
     if (!OD.cid && !OD.nocid) return alert('יש ללקוח ח״פ? אם כן – כתבו אותו. אם לא – סמנו "אין ח״פ כרגע".');
     if (OD.cid && (OD.cid.length < 8 || OD.cid.length > 9)) return alert('ח״פ צריך להיות 8–9 ספרות');
     b.disabled = true; b.textContent = '⏳ מפיק…';
-    ordApi('order_create', { customer: OD.customer, company_id: OD.cid, no_company_id: OD.nocid, contact: OD.contact, phone: OD.phone, address: OD.address, note: OD.note, raw_text: OD.raw || '',
+    ordApi('order_create', { customer: OD.customer, company_id: OD.cid, no_company_id: OD.nocid, contact: OD.contact, phone: OD.phone, address: OD.address, note: OD.note, raw_text: learnText(),
       lines: OD.lines.map(function(l){ return { sku: l.sku, qty: l.qty, price: l.price, unit: l.unit === 'קרטון' ? 'קרטון' : (l.unit || 'יח׳') }; }) })
       .then(function(j){ if (!j.ok) { alert(j.msg || 'לא הופק'); if (j.relogin) closeOv(); return; } OD.made = j.order; odSave(); X.orderDone(); })
       .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); })
       .then(function(){ b.disabled = false; b.textContent = '🧾 הפקת טופס ההזמנה'; });
   };
 };
+// what was said → which SKU the agent finally chose, when it differs from the suggestion (or nothing was recognized)
+function learnText(){
+  var fx = (OD.lines || []).filter(function(l){ return l.said && l.sku && l.sku !== l.sugg; }).map(function(l){ return l.said.replace(/[|=>#]/g, ' ').slice(0, 120) + ' => ' + l.sku + (l.sugg ? ' (הוצע ' + l.sugg + ')' : ' (לא זוהה)'); });
+  return (OD.raw || '').slice(0, 900) + (OD.ai ? ' ## AI' : '') + (fx.length ? ' ## תיקונים: ' + fx.join(' | ') : '');
+}
 function orderSpecs(){
   var seen = {}, out = [];
   (OD.lines || []).forEach(function(l){ var inf = skuInfo(l.sku); if (inf && inf.spec && !seen[inf.spec.f]) { seen[inf.spec.f] = 1; out.push({ f: inf.spec.f, name: inf.spec.name.replace(/\s*[–-]\s*מפרט.*$/, '') }); } });
