@@ -905,7 +905,7 @@ X.order = function(){
       var old = (OD && OD.lines) || [];
       OD = OD && OD.customer ? OD : { customer: '', cid: '', nocid: false, contact: '', phone: '', address: '', note: '' };
       OD.raw = ((OD.raw || '') + ' | ' + t).replace(/^ \| /, '');
-      OD.lines = old.concat(res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; }));
+      OD.lines = (res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; }));
       odSave(); X.orderReview();
     });
   };
@@ -954,12 +954,12 @@ function orderReview(){
         if (!curF && fams.length) {
           h += '<p class="hint">שלב 1 – איזה מוצר? (' + fams.length + ' אפשרויות)</p><div class="acl" style="display:block;max-height:none">' + fams.map(function(f){ var a = byF[f], c0 = a[0], cols = [];
             a.forEach(function(x){ if (x.color && cols.indexOf(x.color) < 0) cols.push(x.color); });
-            return '<button type="button" data-a="fam" data-f="' + esc(f) + '"><b>' + esc(prodName(c0)) + '</b><br><span style="color:#aaa;font-size:14px">' + a.length + ' מק״טים' + (cols.length ? ' · ' + esc(cols.join(', ')) : '') + '</span></button>'; }).join('') + '</div>';
+            return '<button type="button" data-a="fam" data-f="' + esc(f) + '"><b>' + (f === fams[0] && fams.length > 1 ? '⭐ ' : '') + esc(prodName(c0)) + '</b><br><span style="color:#aaa;font-size:14px">' + a.length + ' מק״טים' + (cols.length ? ' · ' + esc(cols.join(', ')) : '') + '</span></button>'; }).join('') + '</div>';
         } else if (curF) {
           var list = byF[curF];
           h += (fams.length > 1 ? '<div class="act"><button type="button" data-a="famback">⬅️ מוצר אחר</button></div>' : '') +
-            '<p class="hint">' + (fams.length > 1 ? 'שלב 2 – ' : '') + '<b>' + esc(prodName(list[0])) + '</b> – בחרו צבע ואריזה:</p><div class="acl" style="display:block;max-height:none">' + list.map(function(c){
-              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + (c.size.u === 'kg' ? c.size.n + ' ק״ג' : c.size.n + ' מ״ל') + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
+            '<p class="hint">' + (fams.length > 1 ? 'שלב 2 – ' : '') + '<b>' + esc(prodName(list[0])) + '</b> – בחרו צבע ואריזה:</p><div class="acl" style="display:block;max-height:none">' + list.map(function(c, ci){
+              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (ci === 0 && list.length > 1 && curF === fams[0] ? '⭐ ' : '') + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + (c.size.u === 'kg' ? c.size.n + ' ק״ג' : c.size.n + ' מ״ל') + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
         }
         h += '<div class="fr" data-nomic style="margin-top:8px"><input class="odQ" placeholder="🔎 חיפוש מק״ט או מוצר…" autocomplete="off"></div><div class="acl odR" style="display:none"></div>';
       }

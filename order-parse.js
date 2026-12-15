@@ -88,6 +88,7 @@
     if (m) return { n: Number(m[1]), u: 'ml' };
     m = String(s).match(/(\d+(?:\.\d+)?)\s*(?:kg|ק"ג|ק״ג|קג|קילו)/i); if (m) return { n: Number(m[1]), u: 'kg' };
     m = String(s).match(/(\d+(?:\.\d+)?)\s*(?:ליטר|ltr|lt|l)\b/i); if (m) return { n: Number(m[1]) * 1000, u: 'ml' };
+    m = String(s).match(/(\d+(?:\.\d+)?)\s*(?:mm|ממ|מ"מ|מ״מ|מילימטרים|מילימטר|מילים)(?=[\s,.*]|$)/i); if (m) return { n: Number(m[1]), u: 'mm' };
     return null;
   }
 
@@ -117,19 +118,19 @@
     });
   }
 
-  var STOP = ' אני רוצה רוצים בבקשה תוסיף תוסיפי להוסיף הזמנה להזמנה הזמנת טופס הצעת מחיר של עם גם את לי לו תכין תכיני להכין להוציא תוציא הוצא צבע בצבע כמות מחיר ליחידה ליח ליחי יחידה סהכ סך הכל בערך ועוד וגם עוד לקוח ללקוח צריך צריכים שקל שקלים שח ₪ ש ח יח יחידות קרטון קרטונים ב '.split(' ').reduce(function (o, w) { if (w) o[w] = 1; return o; }, {});
+  var STOP = ' ככה כך כמו זה הזה הזאת ואני אנחנו נא תביא תביאי תשלח תשלחי במחיר בעלות מידה המידה מהמידה מעמידה בגודל גודל קטן קטנה הקטנה הקטן קטנים קטנות גדול גדולה הגדולה הגדול אני רוצה רוצים בבקשה תוסיף תוסיפי להוסיף הזמנה להזמנה הזמנת טופס הצעת מחיר של עם גם את לי לו תכין תכיני להכין להוציא תוציא הוצא צבע בצבע כמות מחיר ליחידה ליח ליחי יחידה סהכ סך הכל בערך ועוד וגם עוד לקוח ללקוח צריך צריכים שקל שקלים שח ₪ ש ח יח יחידות קרטון קרטונים ב '.split(' ').reduce(function (o, w) { if (w) o[w] = 1; return o; }, {});
 
   // ---------- split the whole text into item segments ----------
   function segments(text) {
     var t = ' ' + text + ' ';
     // a new item starts after a price ("... 17 שקל ו טי רקס ...") or at a line break / ; / "ועוד" / "וגם"
     t = t.replace(/(\d+(?:\.\d+)?\s*(?:שקלים|שקל|ש"ח|ש״ח|שח|₪|nis)(?=[\s,.]|$)(?:\s*(?:ליחידה|ליח׳|ליח'|ליח|לקרטון|לשרוול|לטיובה|לק"ג|לק״ג|לפח|לדלי))?)\s*(?:,|\.|ו(?=\s)|ו-)?\s*/g, '$1\n');
-    t = t.replace(/\s(?:ועוד|וגם|בנוסף|שורה הבאה|פריט הבא)\s/g, '\n').replace(/[;•]/g, '\n');
+    t = t.replace(/\s(?:ועוד|וגם|בנוסף|שורה הבאה|פריט הבא)\s/g, '\n').replace(/(^|\s)(?:ו?אני\s+רוצה|ו?אנחנו\s+רוצים|ו?תוסיף|ו?תוסיפי|ו?צריך\s+גם|ו?תכין\s+גם|ו?תכיני\s+גם)(?=\s)/g, '\n').replace(/[;•]/g, '\n');
     return t.split(/\n+/).map(function (s) { return s.replace(/^[\s,.]+|[\s,.]+$/g, '').replace(/^(ו-|ו\s+)/, '').trim(); }).filter(function (s) { return s && /[א-תa-z]/i.test(s); });
   }
 
-  var QTY_RE = /(\d+(?:[.,]\d+)?)\s*(יחידות|יחידה|יח׳|יח'|יח\b|יח|קרטונים|קרטון|ארגזים|ארגז|שרוולים|טיובות|שפופרות|פחים|דליים|גלילים|גליל|רולים|ק"ג|ק״ג|קג|קילו|מטר|מטרים|מ׳|ליטר|ליטרים|משטחים|משטח|פלטות)/;
-  var QTY_COUNT_RE = /(\d+(?:[.,]\d+)?)\s*(יחידות|יחידה|יח׳|יח'|יח|קרטונים|קרטון|ארגזים|ארגז|שרוולים|טיובות|שפופרות|פחים|דליים|גלילים|גליל|רולים|משטחים|משטח|פלטות)(?=[\s,.]|$)/;
+  var QTY_RE = /(\d+(?:[.,]\d+)?)\s*(יחידות|יחידה|יח׳|יח'|יח\b|יח|קרטונים|קרטון|ארגזים|ארגז|שרוולים|טיובות|שפופרות|פחים|דליים|גלילים|גליל|רולים|ק"ג|ק״ג|קג|קילו|מטר|מטרים|מ׳|ליטר|ליטרים|משטחים|משטח|פלטות|לוחות|לוח|יריעות|יריעה|שקים|שקיות|שק|גלונים)/;
+  var QTY_COUNT_RE = /(\d+(?:[.,]\d+)?)\s*(יחידות|יחידה|יח׳|יח'|יח|קרטונים|קרטון|ארגזים|ארגז|שרוולים|טיובות|שפופרות|פחים|דליים|גלילים|גליל|רולים|משטחים|משטח|פלטות|לוחות|לוח|יריעות|יריעה|שקים|שקיות|שק|גלונים)(?=[\s,.]|$)/;
   var PRICE_RE = /(\d+(?:[.,]\d+)?)\s*(?:שקלים|שקל|ש"ח|ש״ח|שח|₪|nis)(?=[\s,.]|$)(?:\s*(ליחידה|ליח׳|ליח'|ליח|לקרטון|לשרוול|לטיובה|לק"ג|לק״ג|לפח|לדלי))?/i;
   function unitOf(w) {
     if (/קרטו[נן]|ארגז/.test(w)) return 'קרטון'; if (/ק"ג|ק״ג|קג|קילו/.test(w)) return 'ק״ג'; if (/מטר|מ׳/.test(w)) return 'מ׳';
@@ -148,7 +149,8 @@
     if (m) { qty = num(m[1]); unit = unitOf(m[2]); s = s.replace(m[0], ' '); var pk = packOf(m[2]); if (pk) s += ' ' + m[2]; }
     if (qty === null) { m = s.match(/(?:כמות|כ-|בכמות)\s*:?\s*(\d+(?:[.,]\d+)?)/); if (m) { qty = num(m[1]); s = s.replace(m[0], ' '); } }
     // volume / weight that describes the PACK (600 מ"ל, 15 ק"ג) – not quantity
-    var size = sizeOf(s); if (size) s = s.replace(/(\d+(?:\.\d+)?)\s*(?:ml|מ"ל|מ״ל|מל|ליטר|kg|ק"ג|ק״ג|קג|קילו)(?=[\s,.]|$)/i, ' ');
+    var size = sizeOf(s); if (size) s = s.replace(/(\d+(?:\.\d+)?)\s*(?:ml|מ"ל|מ״ל|מל|ליטר|kg|ק"ג|ק״ג|קג|קילו|mm|ממ|מ"מ|מ״מ|מילימטרים|מילימטר|מילים)(?=[\s,.]|$)/i, ' ');
+    if (/(^|\s)(ה|מה)?קטנ(ה|ים|ות)?(?=\s|$)|(^|\s)(ה)?קטן(?=\s|$)/.test(s)) flags.push('small');
     // bare numbers that are left: standalone numbers (not glued to letters like PU42)
     var cols = colorsOf(s), color = cols.length === 1 ? cols[0] : '', pack = packOf(s);
     if (cols.length > 1) flags.push('multiColor:' + cols.join('/'));
@@ -203,6 +205,10 @@
       var pre = function (w) { return w.indexOf(t) === 0; };
       var r1 = wscore(it, t);
       if (!r1 && /^ו./.test(t)) r1 = wscore(it, t.slice(1));
+      if (!r1) {   // without a prefix (מהלוחות, לבידוד) and/or plural ending (לוחות → לוח)
+        var bare = t.replace(/^(ומה|מה|וה|ה|ל|ב|מ|ש)(?=.{3,})/, ''), tries = [bare, t.replace(/(ות|ים)$/, ''), bare.replace(/(ות|ים)$/, '')];
+        for (var q = 0; q < tries.length && !r1; q++) if (tries[q] !== t && tries[q].length >= 2) r1 = wscore(it, tries[q]);
+      }
       if (r1) sc += r1; else miss++;
     }
     return { sc: sc, miss: miss };
@@ -225,8 +231,8 @@
       for (var i = 0; i < idx.length; i++) {
         var it = idx[i], r = scoreItem(it, toks);
         var allowMiss = toks.length >= 3 ? 1 : 0;
-        if (r.miss > allowMiss) continue;
-        var sc = r.sc - r.miss * 6;
+        if (r.miss > allowMiss && r.sc < 8) continue;
+        var sc = r.sc - r.miss * (r.miss > allowMiss ? 2 : 6);
         res.push([sc, it, r.miss]);
         if (sc > best) best = sc;
       }
@@ -247,7 +253,8 @@
       if (!c.length) return { state: 'nocolor', cands: all, why: 'אין ' + L.color + ' במוצר הזה. צבעים שיש: ' + (Object.keys(colorsAvail).join(', ') || '—') };
     }
     // packaging / size
-    if (L.pack) { var p = c.filter(function (it) { return it.pack === L.pack; }); if (p.length) c = p; else return { state: 'choose', cands: c, why: 'אין ' + L.pack + (L.color ? ' ב' + L.color : '') + ' במוצר הזה – בחרו מהאריזות שיש' }; }
+    if (L.pack && c.some(function (it) { return it.pack; })) { var p = c.filter(function (it) { return it.pack === L.pack; }); if (p.length) c = p; else return { state: 'choose', cands: c, why: 'אין ' + L.pack + (L.color ? ' ב' + L.color : '') + ' במוצר הזה – בחרו מהאריזות שיש' }; }
+    if ((L.flags || []).indexOf('small') >= 0 && c.length > 1) { var sm = c.filter(function (it) { return /-S$/i.test(it.sku); }); if (sm.length === 1) c = sm; }
     if (L.size) { var z = c.filter(function (it) { return it.size && it.size.u === L.size.u && Math.abs(it.size.n - L.size.n) <= Math.max(10, L.size.n * 0.05); }); if (z.length) c = z; else if (c.length) return { state: 'choose', cands: c, why: 'אין אריזה של ' + (L.size.u === 'kg' ? L.size.n + ' ק״ג' : L.size.n + ' מ״ל') + ' – בחרו מהאריזות שיש' }; }
     var multi = (L.flags || []).filter(function (f) { return /^multiColor:/.test(f); })[0];
     if (multi) return { state: 'choose', cands: c.length ? c : all, why: 'נאמרו כמה צבעים (' + multi.split(':')[1] + ') – בחרו את הנכון' };
@@ -259,7 +266,7 @@
       var twins = nums.length ? idx.filter(function (it) { return it.fam !== pk.fam && it.sku.split('-')[0].toLowerCase() === pre && nums.every(function (t) { return it.w.indexOf(t) >= 0; }); }) : [];
       if (twins.length) { all = all.concat(twins.filter(function (t) { return all.indexOf(t) < 0; })); whyNot = 'יש עוד מוצר עם אותו מספר (' + twins[0].sku + ') – בדקו שזה המוצר הנכון'; }
       else if (Object.keys(fams).length > 1) whyNot = 'יש כמה מוצרים דומים (' + Object.keys(fams).length + ') – בדקו שזה המוצר הנכון';
-      else if (minMiss > 0) whyNot = 'לא כל המילים זוהו – בדקו שזה המוצר הנכון';
+      else if (minMiss > 0) { var unk = L.toks.filter(function (t) { return !scoreItem(pk, [t]).sc; }); whyNot = 'לא הבנתי את המילים: ' + unk.join(', ') + ' – בדקו שזה המוצר הנכון (⭐ = הכי מתאים)'; }
       else if (pk.mixed) whyNot = 'בתיאור בסאפ מופיעים כמה צבעים – בדקו את הצבע';
       else if (L.color && pk.color !== L.color) whyNot = 'הצבע במק״ט לא ברור – בדקו';
       if (!whyNot) return { state: 'ok', cands: c, pick: pk, why: '' };
@@ -283,6 +290,7 @@
       var L = parseSegment(sg, i), prev = out[out.length - 1];
       // numbers without a product ("…17 שקל | 360 יחידות") belong to the line before; words without numbers are a note, never a new line
       if (!L.toks.length) { if (prev) { if (prev.qty === null && L.qty !== null) { prev.qty = L.qty; prev.unit = L.unit; } if (prev.price === null && L.price !== null) prev.price = L.price; prev.said += ' ' + L.said; } return; }
+      if (L.qty === null && L.price === null && !prev) return;
       if (L.qty === null && L.price === null && prev) { prev.note = ((prev.note || '') + ' ' + L.said).trim(); prev.said += ' ' + L.said; return; }
       var m = matchLine(L, idx);
       L.state = m.state; L.cands = m.cands; L.pick = m.pick || null; L.why = m.why;
