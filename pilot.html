@@ -905,7 +905,7 @@ X.order = function(){
       var old = (OD && OD.lines) || [];
       OD = OD && OD.customer ? OD : { customer: '', cid: '', nocid: false, contact: '', phone: '', address: '', note: '' };
       OD.raw = ((OD.raw || '') + ' | ' + t).replace(/^ \| /, '');
-      OD.lines = old.concat(res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 30), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; }));
+      OD.lines = old.concat(res.map(function(L){ return { said: L.said, state: L.state, why: L.why, sku: L.pick ? L.pick.sku : '', cands: (L.cands || []).map(function(c){ return c.sku; }).slice(0, 200), qty: L.qty, unit: L.unit, price: L.price, flags: L.flags, color: L.color, pack: L.pack || '', size: L.size || null, note: L.note || '', ok: false }; }));
       odSave(); X.orderReview();
     });
   };
@@ -924,6 +924,7 @@ function mism(l, info){
   if (l.size && info.size && (l.size.u !== info.size.u || Math.abs(l.size.n - info.size.n) > Math.max(10, l.size.n * 0.05))) o.push('נאמרה אריזה של ' + l.size.n + (l.size.u === 'kg' ? ' ק״ג' : ' מ״ל') + ' – במק״ט: ' + info.size.n + (info.size.u === 'kg' ? ' ק״ג' : ' מ״ל'));
   return o;
 }
+function prodName(c){ var n = c.prod || c.h || c.d; return String(n).replace(/\s*–\s*מפרט.*$/, ''); }
 function lineTotal(l){ return (Number(l.qty) || 0) * (Number(l.price) || 0); }
 function orderReview(){
   var L = OD.lines;
@@ -946,7 +947,20 @@ function orderReview(){
       } else {
         h += '<p style="color:#ffcc80;font-weight:700">' + esc(l.why || 'בחרו מק״ט') + '</p>';
         var cs = (l.cands || []).map(skuInfo).filter(Boolean);
-        if (cs.length) h += '<div class="acl" style="display:block;max-height:none">' + cs.map(function(c){ return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '"><b dir="ltr">' + esc(c.sku) + '</b> · ' + esc(c.d) + '</button>'; }).join('') + '</div>';
+        // two steps: first the PRODUCT (one button per product), then its colour / packaging (one button per SKU)
+        var fams = [], byF = {};
+        cs.forEach(function(c){ if (!byF[c.fam]) { byF[c.fam] = []; fams.push(c.fam); } byF[c.fam].push(c); });
+        var curF = l.famPick && byF[l.famPick] ? l.famPick : (fams.length === 1 ? fams[0] : '');
+        if (!curF && fams.length) {
+          h += '<p class="hint">שלב 1 – איזה מוצר? (' + fams.length + ' אפשרויות)</p><div class="acl" style="display:block;max-height:none">' + fams.map(function(f){ var a = byF[f], c0 = a[0], cols = [];
+            a.forEach(function(x){ if (x.color && cols.indexOf(x.color) < 0) cols.push(x.color); });
+            return '<button type="button" data-a="fam" data-f="' + esc(f) + '"><b>' + esc(prodName(c0)) + '</b><br><span style="color:#aaa;font-size:14px">' + a.length + ' מק״טים' + (cols.length ? ' · ' + esc(cols.join(', ')) : '') + '</span></button>'; }).join('') + '</div>';
+        } else if (curF) {
+          var list = byF[curF];
+          h += (fams.length > 1 ? '<div class="act"><button type="button" data-a="famback">⬅️ מוצר אחר</button></div>' : '') +
+            '<p class="hint">' + (fams.length > 1 ? 'שלב 2 – ' : '') + '<b>' + esc(prodName(list[0])) + '</b> – בחרו צבע ואריזה:</p><div class="acl" style="display:block;max-height:none">' + list.map(function(c){
+              return '<button type="button" data-a="pick" data-s="' + esc(c.sku) + '">' + (c.color ? '🎨 <b>' + esc(c.color) + '</b> ' : '') + (c.pack ? '📦 ' + esc(c.pack) + ' ' : '') + (c.size ? '· ' + (c.size.u === 'kg' ? c.size.n + ' ק״ג' : c.size.n + ' מ״ל') + ' ' : '') + '<br><span dir="ltr" style="color:#5ed266;font-weight:700">' + esc(c.sku) + '</span> <span style="color:#aaa;font-size:14px">' + esc(c.d) + '</span></button>'; }).join('') + '</div>';
+        }
         h += '<div class="fr" data-nomic style="margin-top:8px"><input class="odQ" placeholder="🔎 חיפוש מק״ט או מוצר…" autocomplete="off"></div><div class="acl odR" style="display:none"></div>';
       }
       h += '<div style="display:flex;gap:8px;margin-top:8px"><div style="flex:1;min-width:0"><label class="fl" style="margin-top:0">כמות (' + esc(l.unit || 'יח׳') + ')</label><div class="fr" data-nomic><input inputmode="decimal" data-f="qty" value="' + (l.qty === null || l.qty === undefined ? '' : l.qty) + '"></div></div>' +
@@ -982,8 +996,10 @@ function orderReview(){
           if (this.checked && l.unit !== 'יח׳' && fl.indexOf('unitMismatch') >= 0) { this.checked = false; return alert('בשורה ' + (i + 1) + ' הכמות ב' + l.unit + ' אבל המחיר ליחידה. כתבו את הכמות ביחידות (לחצו "🔢 ליחידות") לפני האישור.'); }
           if (this.checked && l.unit !== 'יח׳' && !confirm('בשורה ' + (i + 1) + ' הכמות היא ' + l.qty + ' ' + l.unit + ', והמחיר ' + l.price + ' ₪ ל' + l.unit + '. כך זה יופיע בטופס. נכון?')) { this.checked = false; return; }
           if (this.checked && mm.length && !confirm('שימו לב בשורה ' + (i + 1) + ':\n' + mm.join('\n') + '\n\nלאשר בכל זאת את ' + l.sku + '?')) { this.checked = false; return; } if (this.checked && Number(l.price) === 0 && !confirm('המחיר בשורה ' + (i + 1) + ' הוא 0 ₪. זה נכון?')) { this.checked = false; return; } l.ok = this.checked; odSave(); draw(); };
+        if (a === 'fam') b.onclick = function(){ l.famPick = this.getAttribute('data-f'); odSave(); draw(); };
+        if (a === 'famback') b.onclick = function(){ l.famPick = ''; odSave(); draw(); };
         if (a === 'pick') b.onclick = function(){ l.sku = this.getAttribute('data-s'); l.state = 'ok'; l.ok = false; odSave(); draw(); };
-        if (a === 'chg') b.onclick = function(){ var inf = skuInfo(l.sku); l.cands = (window.__dvIdx || []).filter(function(x){ return inf && x.fam === inf.fam; }).map(function(x){ return x.sku; }).slice(0, 30); l.sku = ''; l.ok = false; l.why = 'בחרו מק״ט אחר מאותו מוצר, או חפשו'; odSave(); draw(); };
+        if (a === 'chg') b.onclick = function(){ var inf = skuInfo(l.sku); l.cands = (window.__dvIdx || []).filter(function(x){ return inf && x.fam === inf.fam; }).map(function(x){ return x.sku; }).slice(0, 200); l.famPick = inf ? inf.fam : ''; l.sku = ''; l.ok = false; l.why = 'בחרו מק״ט אחר מאותו מוצר, או חפשו'; odSave(); draw(); };
         if (a === 'units') b.onclick = function(){ l.unit = 'יח׳'; l.qty = null; l.flags = (l.flags || []).filter(function(f){ return f !== 'carton' && f !== 'unitMismatch'; }); l.ok = false; odSave(); draw(); };
         if (a === 'del') b.onclick = function(){ if (!confirm('למחוק את שורה ' + (i + 1) + '?')) return; L.splice(i, 1); odSave(); draw(); };
       });

@@ -17,7 +17,7 @@
     [/פי\s*יו/g, 'pu'], [/אמ\s*אס|אם\s*אס|אמאס/g, 'ms'], [/טי\s*אר(?![א-ת])/g, 'tr'], [/די\s*פי/g, 'dp'], [/אס\s*טי(?![א-ת])/g, 'st'],
     [/אפ\s*סי|אף\s*סי/g, 'fc'], [/אפ\s*איקס|אף\s*איקס/g, 'fx'], [/סי\s*די(?![א-ת])/g, 'cd'], [/אי\s*פי\s*די\s*אמ|אי\s*פי\s*די\s*אם/g, 'epdm'],
     [/פי\s*וי\s*סי/g, 'pvc'], [/וואן\s*סי/g, '1c'], [/טי\s*רקס|טירקס|טי-רקס|תי\s*רקס/g, 'טי רקס'],
-    [/סודה\s*פלקס|סודאפלקס|סודפלקס|סודהפלקס|סודה-פלקס/g, 'סודפלקס'], [/סודה\s*סיל|סודסיל|סודהסיל/g, 'סודהסיל'],
+    [/סודה\s*פלקס|סודאפלקס|סודפלקס|סודהפלקס|סודה-פלקס/g, 'סודפלקס'], 
     [/ג['׳]?ל\s/g, 'ג׳ל ']
   ];
   var UNITS = { 'אחד': 1, 'אחת': 1, 'שניים': 2, 'שתיים': 2, 'שנים': 2, 'שתים': 2, 'שני': 2, 'שתי': 2, 'שלוש': 3, 'שלושה': 3, 'שלושת': 3, 'ארבע': 4, 'ארבעה': 4, 'ארבעת': 4, 'חמש': 5, 'חמישה': 5, 'חמשת': 5, 'שש': 6, 'שישה': 6, 'ששת': 6, 'שבע': 7, 'שבעה': 7, 'שבעת': 7, 'שמונה': 8, 'שמונת': 8, 'תשע': 9, 'תשעה': 9, 'תשעת': 9, 'עשר': 10, 'עשרה': 10, 'עשרת': 10 };
@@ -96,8 +96,19 @@
     var aliases = {};
     (data && data.prods || []).forEach(function (p) { aliases[nz(p.p)] = (p.p || '') + ' ' + (p.a || ''); });
     var specs = {}; (data && data.prods || []).forEach(function (p) { if (p.f) specs[nz(p.p)] = { f: p.f, name: p.p }; });
+    var models = [];   // distinctive model words of each catalog product (must contain a digit)
+    (data && data.prods || []).forEach(function (p) {
+      nz((p.p || '') + ' ' + (p.a || '')).split(' ').forEach(function (w) { if (w.length >= 3 && /\d/.test(w) && /[a-z]/.test(w)) models.push([w, p.p]); });
+    });
+    var modelCount = {}; models.forEach(function (m) { modelCount[m[0]] = (modelCount[m[0]] || {}); modelCount[m[0]][m[1]] = 1; });
+    function guessProd(s) {
+      var ws = nz(s.s + ' ' + s.d).split(' '), found = {};
+      ws.forEach(function (w) { var c = modelCount[w]; if (c) Object.keys(c).forEach(function (pn) { found[pn] = 1; }); });
+      var k = Object.keys(found); return k.length ? k : [];
+    }
     return (data && data.skus || []).map(function (s) {
       var al = s.p ? (aliases[nz(s.p)] || s.p) : '';
+      if (!s.p || !aliases[nz(s.p)]) { var g = guessProd(s); if (g.length && g.length <= 3) { al += ' ' + g.map(function (pn) { return aliases[nz(pn)] || pn; }).join(' '); if (!s.p) s = Object.assign({}, s, { p: g[0] }); } }
       var txt = s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + al;
       var n = nz(txt);
       var sp = s.p ? specs[nz(s.p)] : null;
@@ -114,7 +125,7 @@
     // a new item starts after a price ("... 17 שקל ו טי רקס ...") or at a line break / ; / "ועוד" / "וגם"
     t = t.replace(/(\d+(?:\.\d+)?\s*(?:שקלים|שקל|ש"ח|ש״ח|שח|₪|nis)(?=[\s,.]|$)(?:\s*(?:ליחידה|ליח׳|ליח'|ליח|לקרטון|לשרוול|לטיובה|לק"ג|לק״ג|לפח|לדלי))?)\s*(?:,|\.|ו(?=\s)|ו-)?\s*/g, '$1\n');
     t = t.replace(/\s(?:ועוד|וגם|בנוסף|שורה הבאה|פריט הבא)\s/g, '\n').replace(/[;•]/g, '\n');
-    return t.split(/\n+/).map(function (s) { return s.replace(/^[\s,.ו-]+|[\s,.]+$/g, '').trim(); }).filter(function (s) { return s && /[א-תa-z]/i.test(s); });
+    return t.split(/\n+/).map(function (s) { return s.replace(/^[\s,.]+|[\s,.]+$/g, '').replace(/^(ו-|ו\s+)/, '').trim(); }).filter(function (s) { return s && /[א-תa-z]/i.test(s); });
   }
 
   var QTY_RE = /(\d+(?:[.,]\d+)?)\s*(יחידות|יחידה|יח׳|יח'|יח\b|יח|קרטונים|קרטון|ארגזים|ארגז|שרוולים|טיובות|שפופרות|פחים|דליים|גלילים|גליל|רולים|ק"ג|ק״ג|קג|קילו|מטר|מטרים|מ׳|ליטר|ליטרים|משטחים|משטח|פלטות)/;
@@ -170,18 +181,29 @@
       if (/^(כהה|בהיר)$/.test(t)) return false;
       return true;
     });
+    if (!toks.length && pack) toks = [nz(pack)];
     if (unit === 'קרטון') flags.push('carton');
     if (priceFor && !/ליח/.test(priceFor)) flags.push('priceFor:' + priceFor);
     if (unit !== 'יח׳' && /ליח/.test(priceFor)) flags.push('unitMismatch');
     return { idx: idx, said: seg.trim(), toks: toks, qty: qty, unit: unit, price: price, color: color, pack: pack, size: size, flags: flags };
   }
 
+  function wscore(it, t) {
+    var pt = ph(t);
+    if (it.w.indexOf(t) >= 0) return 8;
+    for (var i = 0; i < it.w.length; i++) if (it.w[i].indexOf(t) === 0) return 5;
+    if (t.length >= 3 && it.n.indexOf(t) >= 0) return 3;
+    if (pt.length >= 3 && it.p.indexOf(pt) >= 0) return 2;
+    return 0;
+  }
   function scoreItem(it, toks) {
     var sc = 0, miss = 0;
     for (var k = 0; k < toks.length; k++) {
       var t = toks[k], pt = ph(t);
       var pre = function (w) { return w.indexOf(t) === 0; };
-      if (it.w.indexOf(t) >= 0) sc += 8; else if (it.w.some(pre)) sc += 5; else if (t.length >= 3 && it.n.indexOf(t) >= 0) sc += 3; else if (pt.length >= 3 && it.p.indexOf(pt) >= 0) sc += 2; else miss++;
+      var r1 = wscore(it, t);
+      if (!r1 && /^ו./.test(t)) r1 = wscore(it, t.slice(1));
+      if (r1) sc += r1; else miss++;
     }
     return { sc: sc, miss: miss };
   }
@@ -211,10 +233,11 @@
     });
     if (res.some(function (r) { return r[2] === 0; })) { res = res.filter(function (r) { return r[2] === 0; }); best = Math.max.apply(null, res.map(function (r) { return r[0]; })); }
     if (!res.length || best < 5) return { state: 'none', cands: [], why: 'המוצר לא זוהה ברשימת המק״טים' };
+    res.sort(function (a, b) { return b[0] - a[0]; });
     var seen = {}, top = res.filter(function (r) { return r[0] >= best - 1; }).map(function (r) { return r[1]; }).filter(function (it) { if (seen[it.sku]) return false; seen[it.sku] = 1; return true; });
     var fams = {}; top.forEach(function (it) { fams[it.fam] = 1; });
     var minMiss = Math.min.apply(null, res.map(function (r) { return r[2]; }));
-    function famsAll(c, all) { var o = c.slice(); all.forEach(function (it) { if (o.indexOf(it) < 0) o.push(it); }); return o.slice(0, 30); }
+    function famsAll(c, all) { var o = c.slice(); all.forEach(function (it) { if (o.indexOf(it) < 0) o.push(it); }); return o.slice(0, 200); }
     var all = top.slice();
     // colour
     var colorsAvail = {}; all.forEach(function (it) { if (it.color) colorsAvail[it.color] = 1; });
@@ -243,7 +266,7 @@
       return { state: 'choose', cands: famsAll(c, all), why: whyNot };
     }
     var why = Object.keys(fams).length > 1 ? 'יש כמה מוצרים שמתאימים – בחרו את הנכון' : (!L.color && Object.keys(colorsAvail).length > 1 ? 'לא נאמר צבע – בחרו' : 'יש כמה אריזות – בחרו');
-    return { state: 'choose', cands: c.slice(0, 30), why: why };
+    return { state: 'choose', cands: c.slice(0, 200), why: why };
   }
 
   function parse(text, data, idxCache) {
