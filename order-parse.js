@@ -66,6 +66,8 @@
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i], nx = ws[i + 1] || '';
       if (w === 'ral' && nx === '1013') { out.push({ c: 'אבן', i: i, n: 2 }); i++; continue; }
+      if (w === 'silver' && (nx === 'grey' || nx === 'gray')) { out.push({ c: 'אפור', i: i, n: 2 }); i++; continue; }   // "silver grey" = grey
+      if (w === 'אפור' && nx === 'סילבר') { out.push({ c: 'אפור', i: i, n: 2 }); i++; continue; }
       if ((w === 'dark' || w === 'light') && (nx === 'grey' || nx === 'gray')) { out.push({ c: w === 'dark' ? 'אפור כהה' : 'אפור בהיר', i: i, n: 2 }); i++; continue; }
       var c = cword(w); if (!c) continue;
       if (c === 'חום' && /^גבוה|^גבוהה|^גבוהות/.test(nx)) continue;
@@ -110,7 +112,9 @@
     return (data && data.skus || []).map(function (s) {
       var al = s.p ? (aliases[nz(s.p)] || s.p) : '';
       if (!s.p || !aliases[nz(s.p)]) { var g = guessProd(s); if (g.length && g.length <= 3) { al += ' ' + g.map(function (pn) { return aliases[nz(pn)] || pn; }).join(' '); if (!s.p) s = Object.assign({}, s, { p: g[0] }); } }
-      var txt = s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + al;
+      var fam0 = nz(s.p || s.h || s.d.split(' ').slice(0, 2).join(' '));
+      var snd = data && data.sounds && data.sounds[fam0] ? ' ' + data.sounds[fam0].join(' ') : '';   // product-sounds.json
+      var txt = s.s + ' ' + s.d + ' ' + (s.h || '') + ' ' + al + snd;
       var n = nz(txt);
       var sp = s.p ? specs[nz(s.p)] : null;
       return { sku: s.s, d: s.d, h: s.h || '', prod: s.p || '', n: n, w: n.split(' '), p: ph(txt), fam: nz(s.p || s.h || s.d.split(' ').slice(0, 2).join(' ')),
@@ -328,6 +332,8 @@
       // short: nicknames that add something beyond the name, and a short description only when the name alone says little
       var nl = nz(name), nick = String(al[c.prod] || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && nl.indexOf(nz(x)) < 0; }).slice(0, 4).join(',');
       var desc = name.length < 18 || !c.prod ? ' {' + c.d.slice(0, 32) + '}' : '';
+      var snd = data && data.sounds && data.sounds[f] ? data.sounds[f].slice(0, 6).join(',') : '';
+      if (snd) nick = nick ? nick + ',' + snd : snd;
       return [i, name + (nick ? ' [' + nick + ']' : '') + desc];
     });
     return { rows: rows, fams: order };

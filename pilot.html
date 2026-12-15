@@ -865,10 +865,14 @@ var OD = null;   // the order being prepared (kept on the phone as a draft)
 function odSave(){ try { set('dv_order_draft', JSON.stringify({ t: Date.now(), d: OD })); } catch(e){} }
 function odLoad(){ try { var x = JSON.parse(get('dv_order_draft') || 'null'); if (x && x.d && Date.now() - x.t < 3 * 86400000) return x.d; } catch(e){} return null; }
 function odClear(){ OD = null; set('dv_order_draft', ''); }
+var SOUNDS = null;   // product-sounds.json – how every product can sound in the agents' speech (built by Claude, grows with corrections)
 function withCatalog(cb){
+  if (!SOUNDS) { return fetch('product-sounds.json?v=' + Math.floor(Date.now() / 3600000)).then(function(r){ return r.json(); }).catch(function(){ return {}; }).then(function(d){ SOUNDS = d || {}; window.__dvIdx = null; window.__dvCat = null; withCatalog(cb); }); }
+  if (window.__dvRaw && !window.__dvRaw.sounds) { window.__dvRaw.sounds = SOUNDS; window.__dvIdx = null; window.__dvCat = null; }
+  if (window.DvOrder && window.__dvRaw && !window.__dvIdx) window.__dvIdx = window.DvOrder.buildIndex(window.__dvRaw);
   if (window.DvOrder && window.__dvRaw && window.__dvIdx) return cb();
   loadProducts(function(){ if (!window.__dvRaw) { try { var c = JSON.parse(get('dv_prods2') || 'null'); window.__dvRaw = c && c.d; } catch(e){} }
-    if (window.DvOrder && window.__dvRaw) { window.__dvIdx = window.DvOrder.buildIndex(window.__dvRaw); cb(); } else alert('⚠️ רשימת המק״טים עוד לא נטענה. נסו שוב בעוד רגע.'); });
+    if (window.DvOrder && window.__dvRaw) { window.__dvRaw.sounds = SOUNDS || {}; window.__dvCat = null; window.__dvIdx = window.DvOrder.buildIndex(window.__dvRaw); cb(); } else alert('⚠️ רשימת המק״טים עוד לא נטענה. נסו שוב בעוד רגע.'); });
 }
 function skuInfo(sku){ var idx = window.__dvIdx || []; for (var i = 0; i < idx.length; i++) if (idx[i].sku === sku) return idx[i]; return null; }
 
