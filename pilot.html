@@ -390,7 +390,7 @@ function openPanel(c){
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
     h += btnLink('train.html', '🎓 הכשרות', 'קודים לסוכנים חדשים, התקדמות וציונים', false);
   }
-  h += '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להילה</small></button>';
+  h += '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button>';
   h += '<button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים · <a style="color:#9a9a9a" href="' + esc(tk ? RETURNS_APP + '?ticket=' + encodeURIComponent(tk) : RETURNS_FORM) + '">הטופס הקודם (גיבוי)</a></p>';
   $('panel').innerHTML = h;
@@ -1190,24 +1190,26 @@ X.orderDone = function(){
 };
 function dlBlob(f){ var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 30000); }
 
-// ---------- absence report → Hila ----------
+// ---------- absence report → management (Hila) ----------
 X.absence = function(){
   var iso = function(d){ return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   var today = new Date(), tom = new Date(Date.now() + 86400000);
-  var r = openOv('🌴 דיווח היעדרות', '<p class="hint">נשלח ישר להילה.</p>' + field('השם שלך', 'abN', { ph: 'שם ושם משפחה', nomic: true }) +
+  var NOTE = '📌 מי שדיווח באפליקציה – אין צורך לדווח גם במייל או בוואטסאפ.';
+  var r = openOv('🌴 דיווח היעדרות', '<div id="abForm"><p class="hint">הדיווח נשלח להנהלה. ' + NOTE.replace('📌 ', '') + '</p>' + field('השם שלך', 'abN', { ph: 'שם ושם משפחה', nomic: true }) +
     '<label class="fl">סוג</label>' + btnGroup('abK', [['vacation', '🏖️ חופש'], ['sick', '🤒 מחלה']]) +
     '<label class="fl">מתי?</label>' + btnGroup('abW', [['today', 'היום'], ['tom', 'מחר'], ['range', '📅 תאריכים']]) +
     '<div id="abR" style="display:none"><div style="display:flex;gap:8px"><div style="flex:1"><label class="fl">מתאריך</label><div class="fr" data-nomic><input type="date" id="abF"></div></div><div style="flex:1"><label class="fl">עד תאריך</label><div class="fr" data-nomic><input type="date" id="abT"></div></div></div></div>' +
     '<p class="hint" id="abSum" style="font-size:16px;color:#9be3a0"></p>' +
-    field('הערה (לא חובה)', 'abX', { area: true, ph: 'למשל: זמין בטלפון' }) + '<button class="send2" type="button"></button>');
+    field('הערה (לא חובה)', 'abX', { area: true, ph: 'למשל: זמין בטלפון' }) + '<button class="send2" type="button" id="abGo">שלח להנהלה</button></div><div id="abConf" style="display:none"></div>');
   $('abN').value = agentName() || (get('dv_name') !== 'ניהול' ? get('dv_name') || '' : '');
-  var k = radio(r, 'abK'), when = '', ws = r.querySelectorAll('#abW button');
+  var k = radio(r, 'abK'), when = '', ws = r.querySelectorAll('#abW button'), sumTxt = '';
   $('abF').value = iso(today); $('abT').value = iso(today);
-  function sum(){ var f = $('abF').value, t = $('abT').value || f; if (!f) { $('abSum').textContent = ''; return; }
+  var fmt = function(s){ return s.split('-').reverse().join('.'); };
+  function sum(){ var f = $('abF').value, t = $('abT').value || f; sumTxt = ''; if (!f) { $('abSum').textContent = ''; return; }
     var a = new Date(f + 'T12:00:00'), b = new Date(t + 'T12:00:00'), n = 0; if (b < a) { $('abSum').textContent = '⚠️ תאריך הסיום לפני ההתחלה'; return; }
     for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (d.getDay() !== 5 && d.getDay() !== 6) n++;
-    var fmt = function(s){ return s.split('-').reverse().join('.'); };
-    $('abSum').textContent = (f === t ? fmt(f) : fmt(f) + ' – ' + fmt(t)) + ' · ' + n + (n === 1 ? ' יום עבודה' : ' ימי עבודה'); }
+    sumTxt = (f === t ? fmt(f) : fmt(f) + ' – ' + fmt(t)) + ' · ' + n + (n === 1 ? ' יום עבודה' : ' ימי עבודה');
+    $('abSum').textContent = sumTxt; }
   for (var i = 0; i < ws.length; i++) ws[i].onclick = function(){ for (var q = 0; q < ws.length; q++) ws[q].classList.remove('on'); this.classList.add('on'); when = this.getAttribute('data-v');
     $('abR').style.display = when === 'range' ? 'block' : 'none';
     if (when === 'today') { $('abF').value = iso(today); $('abT').value = iso(today); }
@@ -1217,10 +1219,28 @@ X.absence = function(){
   $('abF').onchange = function(){ if (!$('abT').value || $('abT').value < $('abF').value) $('abT').value = $('abF').value; sum(); };
   $('abT').onchange = sum;
   addMics(r);
-  submitBtn(r, 'שליחה להילה', function(){ var n = $('abN').value.trim(); if (!okName(n)) return alert('כתבו את השם שלכם (עד 3 מילים)'); if (!k()) return alert('בחרו חופש או מחלה'); if (!when) return alert('בחרו מתי');
+  function card(title, n, extra){
+    var kk = k() === 'sick' ? '🤒 מחלה' : '🏖️ חופש', nt = $('abX').value.trim();
+    return '<div style="background:#111;border:1px solid #40af49;border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:17px;line-height:1.8">' +
+      '<div style="font-weight:700;color:#9be3a0;margin-bottom:4px">' + title + '</div>' +
+      '<div>👤 ' + esc(n) + '</div><div>' + kk + '</div><div>📅 ' + esc(sumTxt) + '</div>' + (nt ? '<div>📝 ' + esc(nt) + '</div>' : '') + '</div>' + (extra || '') +
+      '<div style="background:#2a2410;border:1px solid #e0c36a;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:16px;color:#ffe9a8;font-weight:600">' + NOTE + '</div>'; }
+  $('abGo').onclick = function(){
+    var n = $('abN').value.trim(); if (!okName(n)) return alert('כתבו את השם שלכם (עד 3 מילים)'); if (!k()) return alert('בחרו חופש או מחלה'); if (!when) return alert('בחרו מתי');
     if ($('abT').value < $('abF').value) return alert('תאריך הסיום לפני ההתחלה');
-    if (curGroup() === 'agents' && !agentName()) set('dv_agent', n);
-    return ordApi('absence', { name: n, kind: k(), from: $('abF').value, to: $('abT').value, note: $('abX').value.trim() }); });
+    sum(); var c = $('abConf');
+    c.innerHTML = card('בדקו שהפרטים נכונים:', n) + '<button class="send2" type="button" id="abOk">✔ מאשר – שלח להנהלה</button><button class="send2" type="button" id="abBack" style="background:#222;color:#fff;margin-top:8px">✏️ חזרה לתיקון</button>';
+    $('abForm').style.display = 'none'; c.style.display = 'block';
+    $('abBack').onclick = function(){ c.style.display = 'none'; $('abForm').style.display = 'block'; };
+    $('abOk').onclick = function(){ var b = this; if (b.disabled) return; b.disabled = true; b.textContent = '⏳ שולח…';
+      if (curGroup() === 'agents' && !agentName()) set('dv_agent', n);
+      ordApi('absence', { name: n, kind: k(), from: $('abF').value, to: $('abT').value, note: $('abX').value.trim() }).then(function(j){
+        if (j && j.ok) { var test = /בדיקה/.test(j.msg || '');
+          c.innerHTML = '<div class="okmsg">✅ הדיווח נשלח להנהלה' + (test ? ' (מצב בדיקה – נשלח רק ליניב)' : '') + '</div>' + card('מה נשלח:', n) + '<button class="send2" type="button" id="okClose">סגירה</button>';
+          $('okClose').onclick = closeOv; refreshMe(true); }
+        else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; } })
+      .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; }); };
+  };
 };
 
 // ---------- bell / badges / promo ----------
@@ -1327,7 +1347,7 @@ X.install = function(forPromo){
 // ---------- collection & bookkeeping entry ----------
 function openCollect(){
   head('דבטק – אפליקציה', '💰 גבייה והנהלת חשבונות');
-  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להילה</small></button><button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
+  $('panel').innerHTML = '<h2>גבייה והנהלת חשבונות</h2>' + btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', true) + '<button class="big pl" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה</small></button><button class="big nx" data-x="msgs">🔔 הודעות<small>הודעות שמחכות לך + הפעלת התראות בטלפון</small></button><p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   wireX($('panel')); screen('panel'); curScreen = 'collect'; refreshBell(); refreshMe();
 }
 // ---------- product suggestions while typing in the agents bot ----------
