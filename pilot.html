@@ -917,20 +917,25 @@ X.order = function(){
       }
       // AI reading (pilot – management phones): the model gets the words + the WHOLE product list, picks the product;
       // the exact SKU (colour / packaging / size) is picked here with fixed rules, and the agent still ticks every line
-      if (!catSaved()) return local();
+      if (!catSaved() && !tok) return local();
+      OD.fallback = '';
       var CAT = window.__dvCat || (window.__dvCat = window.DvOrder.familyCatalog(window.__dvRaw, window.__dvIdx));
       go.disabled = true; go.textContent = '🤖 מבין את ההזמנה…';
-      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); } }, 45000);
+      var done = false, timer = setTimeout(function(){ if (!done) { done = true; go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; OD.fallback = 'הקריאה החכמה לקחה יותר מדי זמן'; local(); } }, 45000);
       fetch(ORDAI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: authObj(), text: t, fams: CAT.rows }) })
         .then(function(r){ return r.json(); })
         .then(function(j){
           if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה';
-          if (!j || !j.ok || !Array.isArray(j.lines) || !j.lines.length) return local();
+          if (!j || !j.ok || !Array.isArray(j.lines) || !j.lines.length) { OD.fallback = (j && j.msg) || 'הקריאה החכמה לא ענתה'; return local(); }
           OD.ai = true;
           var D = window.DvOrder;
           OD.lines = j.lines.map(function(a){
             var fam = a.product !== null && a.product !== undefined ? CAT.fams[a.product] : null;
             var pk = fam ? D.pickInFamily(fam, a.color, a.pack, window.__dvIdx) : { list: [], unique: false, why: '' };
+            // a brand / SKU prefix that was said (e.g. "YA EPDM") narrows the product to SKUs that start with it
+            if (pk.list.length > 1) { var codes = ((a.said || '') + ' ' + (a.pack || '')).toUpperCase().match(/\b[A-Z]{2,4}\b/g) || [];
+              var nar = pk.list.filter(function(x){ return codes.some(function(c){ return x.sku.toUpperCase().indexOf(c + '-') === 0; }); });
+              if (nar.length) pk = { list: nar, unique: nar.length === 1, why: nar.length === 1 ? '' : pk.why }; }
             var list = pk.list.map(function(x){ return x.sku; });
             (a.alt_products || []).forEach(function(n){ var f2 = CAT.fams[n]; if (f2) (window.__dvIdx || []).forEach(function(x){ if (x.fam === f2 && list.indexOf(x.sku) < 0) list.push(x.sku); }); });
             var st = fam && a.certain && pk.unique ? 'ok' : (list.length ? 'choose' : 'none');
@@ -941,7 +946,7 @@ X.order = function(){
           });
           odSave(); X.orderReview();
         })
-        .catch(function(){ if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; local(); });
+        .catch(function(){ if (done) return; done = true; clearTimeout(timer); go.disabled = false; go.textContent = '🔎 בדיקת ההזמנה'; OD.fallback = 'אין חיבור לקריאה החכמה'; local(); });
     });
   };
 };
@@ -964,7 +969,7 @@ function prodName(c){ var n = c.prod || c.h || c.d; return String(n).replace(/\s
 function lineTotal(l){ return (Number(l.qty) || 0) * (Number(l.price) || 0); }
 function orderReview(){
   var L = OD.lines;
-  var r = openOv('🧾 בדיקה לפני הפקה', (OD.ai ? '<p class="hint" style="color:#9be3a0">🤖 ההזמנה פוענחה בבינה מלאכותית – ובכל זאת בודקים כל שורה</p>' : '') + '<p class="hint">כל שורה חייבת אישור שלך. בודקים <b>מק״ט, צבע ואריזה</b> מול מה שהלקוח ביקש – ורק אז מסמנים ✔.</p><div id="odL"></div>' +
+  var r = openOv('🧾 בדיקה לפני הפקה', (OD.ai ? '<p class="hint" style="color:#9be3a0">🤖 ההזמנה פוענחה בבינה מלאכותית – ובכל זאת בודקים כל שורה</p>' : '<p class="hint" style="color:#ffcf6b">⚠️ קריאה פשוטה (בלי בינה מלאכותית)' + (OD.fallback ? ' – ' + esc(OD.fallback) : '') + '. כדאי לבדוק כל שורה בזהירות.</p>') + '<p class="hint">כל שורה חייבת אישור שלך. בודקים <b>מק״ט, צבע ואריזה</b> מול מה שהלקוח ביקש – ורק אז מסמנים ✔.</p><div id="odL"></div>' +
     '<div class="btns"><button type="button" id="odAdd">➕ הוספת מוצר</button><button type="button" id="odSay">🔊 הקראת ההזמנה</button></div>' +
     '<div class="card" id="odTot" style="margin-top:12px"></div>' +
     '<button class="send2" type="button" id="odNext">המשך לפרטי הלקוח ⬅️</button>', function(){});
