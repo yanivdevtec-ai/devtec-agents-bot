@@ -412,6 +412,7 @@ function openPanel(c){
     h += '<button class="big nx" data-x="broadcast" style="border-color:#ffd54f">📢 הודעה חשובה<small>לכל המשתמשים או לסוכנים בלבד – באפליקציה + התראה</small></button>';
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 מבצעים<small>מבצע חדש, עריכה וסיום – כמה מבצעים במקביל</small></button>';
     h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה ללקוח<small>כותבים או אומרים את ההזמנה – מק״טים, מע״מ, PDF, וואטסאפ או מייל</small></button>';
+    h += '<button class="big" data-x="demand" style="border-color:#40af49">📈 מוצר חדש / הגדלת מלאי (פיילוט)<small>ביקוש למוצר שאין לנו או צורך בעוד מלאי – למור, נועה, דנה ושגית</small></button>';
     h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים תוך כ-10 שניות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
@@ -672,7 +673,7 @@ X.shortage = function(){
     if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); if (!$('shQ').value.trim()) return alert('כתבו כמות שהפסדנו');
     return api('shortage', { product: p.desc || p.sku, sku: p.sku, qty: $('shQ').value.trim(), qty_unit: u(), supplier: $('shS').value.trim(), customer: $('shC').value.trim(), value: $('shV').value.trim(), note: $('shN').value.trim(), agent_name: a }); });
 };
-// ---------- agents: new product demand / stock increase (21.12.2026, pilot) ----------
+// ---------- agents: new product demand / stock increase (21.12.2026 – pilot for management only; agents home page after approval) ----------
 // Server: n8n "דבטק – אפליקציה: מוצר חדש / הגדלת מלאי" (webhook devtec-app-demand). To מור, נועה זיו, דנה שלום ושגית (יבוא), העתק ליניב.
 var DEMAND = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-demand';
 X.demand = function(){
@@ -688,7 +689,7 @@ X.demand = function(){
     '<label class="fl">מתי צריך?</label>' + btnGroup('dmT', [['מיידי','מיידי'],['תוך חודש','תוך חודש'],['לעונה הקרובה','לעונה הקרובה']]) +
     field('לקוחות / פרויקט (לא חובה)', 'dmC', { ph: 'מי מבקש, איזה פרויקט…' }) +
     field('הערה (לא חובה)', 'dmN', { area: true, ph: 'פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
-  $('dmA').value = agentName();
+  $('dmA').value = agentName() || ((get('dv_name') || '') !== 'ניהול' ? (get('dv_name') || '') : '');
   var ac = acWidget(r, { sap: true }), u = radio(r, 'dmU'), w = radio(r, 'dmW'), t = radio(r, 'dmT'), kind = 'new';
   var ks = r.querySelectorAll('#dmK button');
   function setKind(k){ kind = k; for (var i = 0; i < ks.length; i++) ks[i].classList.toggle('on', ks[i].getAttribute('data-v') === k);
