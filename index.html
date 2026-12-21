@@ -1354,13 +1354,13 @@ function promoList(){ return (meInfo && (meInfo.promos || (meInfo.promo ? [meInf
 function promoSeen(){ try { return JSON.parse(get('dv_promo_seen2') || '[]'); } catch(e){ return []; } }
 // share buttons for one promo card (WhatsApp drops the text when a file is shared with it → two steps: text first, then the spec)
 function wirePromoShare(box, p){
-  box.querySelector('.shP').onclick = function(){ var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
+  box.querySelector('.shP').onclick = function(){ promoShareLog(p, 'text'); var t = promoShareText(p); if (navigator.share) navigator.share({ text: t }).catch(function(){}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t); };
   var bs = box.querySelector('.shPS'); if (!bs) return;
-  bs.onclick = function(){ var b = this, t = promoShareText(p);
+  bs.onclick = function(){ promoShareLog(p, 'spec'); var b = this, t = promoShareText(p);
     var fileP = fetch(FILE + encodeURIComponent(p.spec_id)).then(function(rr){ if (!rr.ok) throw 0; return rr.blob().then(function(bl){ return new File([bl], fileName(rr, p.product + '.pdf'), { type: bl.type || 'application/pdf' }); }); });
     fileP.catch(function(){});
     function step2(){ var b2 = document.createElement('button'); b2.type = 'button'; b2.style.cssText = 'background:#40af49;color:#fff;font-weight:bold'; b2.textContent = '📄 שלב 2: שליחת המפרט לאותו צ\'אט'; b.parentNode.replaceChild(b2, b);
-      b2.onclick = function(){ var old = b2.textContent; b2.textContent = '⏳ מכין…'; b2.disabled = true;
+      b2.onclick = function(){ promoShareLog(p, 'spec2'); var old = b2.textContent; b2.textContent = '⏳ מכין…'; b2.disabled = true;
         fileP.then(function(f){ if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: p.product }); location.href = FILE + encodeURIComponent(p.spec_id); })
           .catch(function(e){ if (e && e.name === 'AbortError') return; alert('⚠️ לא הצלחתי להכין את המפרט לשיתוף.'); }).then(function(){ b2.textContent = old; b2.disabled = false; }); }; }
     if (navigator.share) navigator.share({ text: t }).then(step2).catch(function(e){ if (!e || e.name !== 'AbortError') step2(); });
@@ -1387,6 +1387,8 @@ X.promoView = function(newIds){
     ok.onclick = function(){ var a = ($('prName').value || '').trim(); if (a) { if (!okName(a)) return alert('כתבו רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a); promoSeenLog(ids, src); } closeOv(); };
   }
 };
+// 21.12.2026: log each tap on a promo share button (text only / promo + spec / step 2 = the spec itself)
+function promoShareLog(p, kind){ try { api('promo_share', { id: p.id, kind: kind }).catch(function(){}); } catch(e){} }
 function promoSeenLog(ids, src){ try { api('promo_seen', { ids: ids, src: src }).catch(function(){}); } catch(e){} }
 function maybePromoPopup(){
   var pl = promoList(); if (!pl.length || curScreen !== 'chat' || ov.style.display === 'block') return;
