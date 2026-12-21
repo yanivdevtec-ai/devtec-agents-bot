@@ -685,12 +685,14 @@ X.demand = function(){
       field('מחיר יעד (לא חובה)', 'dmPr', { ph: 'למשל: 180 ₪ לדלי', nomic: true }) + '</div>' +
     '<div id="dmMore" style="display:none"><p class="hint">מקלידים מק״ט או תיאור ובוחרים מהרשימה.</p>' + acHtml(true) +
       '<label class="fl">למה צריך יותר? (לא חובה)</label>' + btnGroup('dmW', [['פרויקט גדול','🏗️ פרויקט גדול'],['לקוח חדש','🤝 לקוח חדש'],['עונה','☀️ עונה'],['ביקוש עולה','📈 ביקוש עולה'],['נגמר מהר','⚡ נגמר מהר']]) + '</div>' +
-    '<label class="fl" id="dmQl">כמות משוערת בחודש</label><div class="fr" data-nomic><input id="dmQ" inputmode="decimal" placeholder="למשל: 200"></div>' + btnGroup('dmU', [['יח׳','יחידות'],['קרטונים','קרטונים'],['דליים','דליים'],['ק״ג','ק״ג'],['מטר','מטר']]) +
+    '<label class="fl" id="dmQl">כמות משוערת בחודש</label><p class="hint">אפשר למלא כמות בחודש, כמות לפרויקט או את שתיהן.</p><div class="fr" data-nomic><input id="dmQ" inputmode="decimal" placeholder="למשל: 200"></div>' + btnGroup('dmU', [['יח׳','יחידות'],['קרטונים','קרטונים'],['דליים','דליים'],['ק״ג','ק״ג'],['מטר','מטר']]) +
+    '<label class="fl">כמות לפרויקט (לא חובה)</label><div class="fr" data-nomic><input id="dmPQ" inputmode="decimal" placeholder="כמות כוללת לפרויקט, למשל: 3000"></div>' + btnGroup('dmPU', [['יח׳','יחידות'],['קרטונים','קרטונים'],['דליים','דליים'],['ק״ג','ק״ג'],['מטר','מטר'],['מ״ר','מ״ר']]) +
+    field('הערות לפרויקט (לא חובה)', 'dmPN', { area: true, ph: 'שם הפרויקט, קבלן, שלב, מתי מתחילים, פריסה על פני כמה חודשים…' }) +
     '<label class="fl">מתי צריך?</label>' + btnGroup('dmT', [['מיידי','מיידי'],['תוך חודש','תוך חודש'],['לעונה הקרובה','לעונה הקרובה']]) +
     field('לקוחות / פרויקט (לא חובה)', 'dmC', { ph: 'מי מבקש, איזה פרויקט…' }) +
     field('הערה (לא חובה)', 'dmN', { area: true, ph: 'פרטים נוספים…' }) + '<button class="send2" type="button"></button>');
   $('dmA').value = agentName() || ((get('dv_name') || '') !== 'ניהול' ? (get('dv_name') || '') : '');
-  var ac = acWidget(r, { sap: true }), u = radio(r, 'dmU'), w = radio(r, 'dmW'), t = radio(r, 'dmT'), kind = 'new';
+  var ac = acWidget(r, { sap: true }), u = radio(r, 'dmU'), w = radio(r, 'dmW'), t = radio(r, 'dmT'), pu = radio(r, 'dmPU'), kind = 'new';
   var ks = r.querySelectorAll('#dmK button');
   function setKind(k){ kind = k; for (var i = 0; i < ks.length; i++) ks[i].classList.toggle('on', ks[i].getAttribute('data-v') === k);
     $('dmNew').style.display = k === 'new' ? 'block' : 'none'; $('dmMore').style.display = k === 'more' ? 'block' : 'none';
@@ -698,10 +700,10 @@ X.demand = function(){
   for (var i = 0; i < ks.length; i++) ks[i].onclick = function(){ setKind(this.getAttribute('data-v')); };
   setKind('new'); addMics(r);
   submitBtn(r, 'שליחה למור, נועה, דנה ושגית', function(){ var a = $('dmA').value.trim(); if (!okName(a)) return alert('כתבו בשדה "שם הסוכן" רק את השם שלכם (עד 3 מילים)'); set('dv_agent', a);
-    var d = { kind: kind, agent_name: a, qty: $('dmQ').value.trim(), qty_unit: u(), when: t(), customer: $('dmC').value.trim(), note: $('dmN').value.trim() };
+    var d = { kind: kind, agent_name: a, qty: $('dmQ').value.trim(), qty_unit: u(), project_qty: $('dmPQ').value.trim(), project_unit: pu(), project_note: $('dmPN').value.trim(), when: t(), customer: $('dmC').value.trim(), note: $('dmN').value.trim() };
     if (kind === 'new') { d.product = $('dmP').value.trim(); d.brand = $('dmB').value.trim(); d.price = $('dmPr').value.trim(); if (!d.product) return alert('כתבו איזה מוצר מבקשים'); }
     else { var p = ac.get(); if (!p.desc && !p.sku) return alert('בחרו או כתבו מוצר'); d.product = p.desc || p.sku; d.sku = p.sku; d.why = w(); }
-    if (!d.qty) return alert('כתבו כמות משוערת בחודש');
+    if (!d.qty && !d.project_qty) return alert('כתבו כמות משוערת בחודש או כמות לפרויקט');
     d.action = 'demand'; d.auth = authObj();
     return fetch(DEMAND, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(function(x){ return x.json(); }); });
 };
