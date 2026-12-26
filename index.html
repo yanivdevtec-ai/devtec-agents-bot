@@ -376,7 +376,7 @@ function openHome(){
   h += '<button class="big" data-x="msgs" id="hMsgs">🔔 הודעות<small>הודעות מההנהלה + הפעלת התראות בטלפון</small></button>';
   h += '<button class="big" data-x="absence">🌴 דיווח היעדרות<small>חופש או מחלה – ישר להנהלה. אין צורך לדווח גם במייל או בוואטסאפ</small></button>';
   h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה (פיילוט)<small>כותבים או אומרים את ההזמנה – בדיקה, PDF, וואטסאפ או מייל</small></button>';
-  h += '<button class="big" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים של דבטק תוך כ-10 שניות</small></button>';
+  h += '<button class="big" data-x="advisor">🧪 יועץ מוצר<small>שאלה מקצועית – תשובה מתוך המפרטים של דבטק תוך כ-15 שניות</small></button>';
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="chip" data-x="price">💲 בעיית מחיר</button><button class="chip" data-x="shortage">📉 חוסר במלאי</button><button class="chip" data-x="demand">📈 מוצר חדש / הגדלת מלאי</button><button class="chip" data-x="stock" id="hStock">📦 מלאי תקוע</button></div>';
   h += '<p class="note">הכניסה נשמרת במכשיר ל-5 ימים</p>';
   $('panel').innerHTML = h; wireX($('panel'));
@@ -413,7 +413,7 @@ function openPanel(c){
     h += '<button class="big nx" data-x="promo" style="border-color:#ff7043">🔥 מבצעים<small>מבצע חדש, עריכה וסיום – כמה מבצעים במקביל</small></button>';
     h += '<button class="big pl" data-x="order" style="border-color:#40af49">🧾 טופס הזמנה ללקוח<small>כותבים או אומרים את ההזמנה – מק״טים, מע״מ, PDF, וואטסאפ או מייל</small></button>';
     h += '<button class="big" data-x="demand" style="border-color:#40af49">📈 מוצר חדש / הגדלת מלאי<small>ביקוש למוצר שאין לנו או צורך בעוד מלאי – למור, נועה, דנה ושגית</small></button>';
-    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר (פיילוט)<small>שאלה מקצועית – תשובה מתוך המפרטים תוך כ-10 שניות</small></button>';
+    h += '<button class="big nx" data-x="advisor">🧪 יועץ מוצר<small>שאלה מקצועית – תשובה מתוך המפרטים תוך כ-15 שניות</small></button>';
     h += btnLink(COLLECT, '💰 דיווחי גבייה', 'דיווח על קשיי תשלום של לקוח', false);
     h += '<button class="big" id="toChat">🧑‍💼 קבצים לסוכנים<small>מפרטים, תמונות, סרטונים וטפסים</small></button>';
     h += btnLink('train.html', '🎓 הכשרות', 'קודים לסוכנים חדשים, התקדמות וציונים', false);
@@ -840,7 +840,7 @@ var ADV_AI = '<p class="note" id="advAi" style="margin:10px 4px 0;font-size:13px
 var ADV_OFFER = /\s*רוצים הסבר מפורט\?[^\n]*/g;
 function advCard(a){ return '<div class="card"><h4>' + (a.q === 'פירוט' ? '📖 הסבר מפורט' : '❓ ' + esc(a.q)) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(String(a.answer || '').replace(ADV_OFFER, '').trim()) + '</p>' + (a.more ? '<button class="send2 advMore" type="button">📖 הסבר מפורט</button>' : '') + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
-  var r = openOv('🧪 יועץ מוצר', '<p class="hint">פיילוט. התשובה נכתבת מתוך המפרטים של דבטק, תוך כ-10 שניות.</p>' +
+  var r = openOv('🧪 יועץ מוצר', '<p class="hint">התשובה נכתבת מתוך המפרטים של דבטק, תוך כ-15 שניות.</p>' +
     field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
   addMics(r);
   var go = $('aGo');
