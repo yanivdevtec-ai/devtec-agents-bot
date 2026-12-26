@@ -199,14 +199,19 @@ function getCookie(n){ try { var m = document.cookie.match(new RegExp('(?:^|; )'
 function setCookie(n,v,days){ try { document.cookie = n + '=' + encodeURIComponent(v) + '; max-age=' + Math.round(days*86400) + '; path=/; SameSite=Lax; Secure'; } catch(e){} }
 function urlTok(){ try { return new URLSearchParams(location.search).get('t'); } catch(e){ return null; } }
 function setUrlTok(t){ try { var u = new URL(location.href); if (t) u.searchParams.set('t', t); else u.searchParams.delete('t'); history.replaceState(null, '', u.toString()); } catch(e){} }
-var tok = urlTok() || get('dv_tok') || getCookie('dv_tok') || '';
+// an old token left in a saved link must not replace a newer one kept in the phone
+var toks = [urlTok(), get('dv_tok'), getCookie('dv_tok')].filter(Boolean).sort(function(a, b){ return (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0); });
+var tok = toks[0] || '';
 function saveTok(t){ tok = t; set('dv_tok', t); setCookie('dv_tok', t, DAYS); setUrlTok(t); }
 function clearTok(){ tok = ''; set('dv_tok', ''); setCookie('dv_tok', '', 0); setUrlTok(''); }
 if (tok) saveTok(tok);
 var sid = get('dv_sid') || getCookie('dv_sid');
 if (!sid) sid = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,10);
 set('dv_sid', sid); setCookie('dv_sid', sid, DAYS);
-var authed = !!tok || get('dv_ok') === '1';
+// the login is saved for 5 days; its end time is written in the token. After that the app must ask for the code again (26.12.2026)
+function tokLive(){ var m = /^(\d{13})\./.exec(tok); return !!(m && +m[1] > Date.now()); }
+var wasIn = !!tok || get('dv_ok') === '1', authed = tokLive();
+if (wasIn && !authed) { clearTok(); set('dv_ok', '0'); }
 var msgs = document.getElementById('msgs'), inp = document.getElementById('in'), bar = document.getElementById('bar');
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function md(s){
@@ -288,7 +293,7 @@ function send(text, label){
       t.className = 'm bot'; t.innerHTML = (!authed && /קוד/.test(out) && !/קוד נכון/.test(out)) ? '<span class="lock">' + esc(out) + '</span>' : md(out);
       if (/קוד נכון/.test(out)) { authed = true; set('dv_ok','1'); showBar(); refreshMe(true);
         // first entry of an agent → home page, unless a training link asked for a product here (26.12.2026)
-        if (!/[?&]q=/.test(location.search)) setTimeout(function(){ if (curGroup() === 'agents' && curScreen === 'chat' && !busy && !inp.value) openHome(); }, 1200); }
+        if (!/[?&]q=/.test(location.search)) setTimeout(function(){ if (curGroup() === 'agents' && curScreen === 'chat' && !busy && !inp.value) backAfterCode(); }, 1200); }
       if (/קוד גישה/.test(out) && !/קוד נכון/.test(out)) { authed = false; set('dv_ok','0'); clearTok(); showBar(); }
       if (/לשלוח גם\?/.test(out)) {
         var w = document.createElement('div'); w.className = 'inl';
@@ -369,6 +374,15 @@ function openChat(){
   }
 }
 // ---------- agents' home page (pilot, 15.12.2026): files bot, promos, messages, reports, pilot tools ----------
+// login ended → the place to type the code opens by itself; after a correct code the home page (or the advisor question) comes back
+var LOCK_TXT = '🔒 הכניסה נשמרת ל-5 ימים והסתיימה. הקלידו כאן למטה את קוד הגישה.';
+function askCode(){
+  if (catSaved() || get('dv_cat')) { var c = get('dv_cat') || 'manage'; clearCat(); if (!tokLive()) { clearTok(); set('dv_ok', '0'); authed = false; } if (c === 'manage' || c === 'warehouse' || c === 'collect') { openLogin(c); return; } }
+  clearTok(); set('dv_ok', '0'); authed = false; greeted = true;
+  openChat(); add('bot', '<span class="lock">' + LOCK_TXT + '</span>'); setTimeout(function(){ try { inp.focus(); } catch(e){} }, 100);
+}
+var advKeep = '';   // a question typed when the login ended – it waits in the advisor after the code
+function backAfterCode(){ openHome(); if (advKeep) { var q = advKeep; advKeep = ''; X.advisor(); $('aQ').value = q; } }
 function openHome(){
   head('דבטק – אפליקציה', 'דף הבית');
   var n = agentName();
@@ -467,7 +481,7 @@ function loadDrafts(tk){
 var cbs = document.querySelectorAll('#cats .big');
 for (var i=0;i<cbs.length;i++) cbs[i].onclick = function(){
   var c = this.getAttribute('data-c');
-  if (c === 'agents') { clearCat(); var te = /^(\d{13})\./.exec(tok); if (authed && te && +te[1] > Date.now()) openHome(); else openChat(); }   // valid entry → home page (all the tools), otherwise → chat asks for the code
+  if (c === 'agents') { clearCat(); if (authed && tokLive()) openHome(); else if (authed) askCode(); else openChat(); }   // valid entry → home page (all the tools), otherwise → chat asks for the code
   else if (c === 'collect') { if (!isBeta()) { location.href = COLLECT; return; } if (catSaved() === 'collect') openCollect(); else openLogin('collect'); }
   else if (catSaved() === c) openPanel(c);
   else openLogin(c);
@@ -484,7 +498,7 @@ function doLogin(){
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (Array.isArray(j)) j = j[0] || {};
-      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); meLast = 0; if (isCol) openCollect(); else openPanel(pendingCat); }
+      if (j.ok) { saveCat(pendingCat, j.name, j.ticket); meLast = 0; if (isCol) openCollect(); else { openPanel(pendingCat); if (advKeep && pendingCat === 'manage') { var q = advKeep; advKeep = ''; X.advisor(); $('aQ').value = q; } } }
       else { $('loginErr').textContent = j.msg || '❌ קוד שגוי, נסו שוב.'; $('codeIn').value = ''; }
     })
     .catch(function(){ $('loginErr').textContent = '⚠️ אין חיבור כרגע. נסו שוב בעוד רגע.'; })
@@ -607,7 +621,7 @@ function btnGroup(id, items, cls){ return '<div class="btns" id="' + id + '">' +
 function radio(root, id){ var v = ''; var bs = root.querySelectorAll('#' + id + ' button'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){ for (var k = 0; k < bs.length; k++) bs[k].classList.remove('on'); this.classList.add('on'); v = this.getAttribute('data-v'); }; return function(){ return v; }; }
 function submitBtn(root, label, fn){ var b = root.querySelector('.send2'); b.textContent = label; b.onclick = function(){ if (b.disabled) return; var r = fn(); if (!r) return; b.disabled = true; var old = b.textContent; b.textContent = '⏳ שולח…';
   r.then(function(j){ if (j && j.ok) { root.innerHTML = '<div class="okmsg">' + esc(j.msg || '✅ נשלח') + '</div><button class="send2" type="button" id="okClose">סגירה</button>'; $('okClose').onclick = closeOv; refreshMe(true); }
-    else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); } })
+    else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) { closeOv(); askCode(); } } })
    .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = false; b.textContent = old; }); }; }
 var STATE_BTNS = [['m3','3 חודשים ומעלה'],['m2','עוד כחודשיים'],['m1','עוד כחודש'],['e0','פג החודש'],['e1','פג לפני חודש'],['e2','פג לפני חודשיים'],['e3','פג לפני 3 חודשים'],['slow','🐢 סחורה לא זזה']];
 var X = {};
@@ -851,7 +865,7 @@ X.advisor = function(){
     go.disabled = true; go.textContent = '⏳ היועץ חושב… (כ-10 שניות)'; $('aNow').innerHTML = '';
     advPost({ q: q }).then(function(j){
       if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: /רוצים הסבר מפורט\?/.test(j.answer || '') }) + ADV_AI; wireFiles($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-      else { alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); if (j.relogin) closeOv(); }
+      else { if (j.relogin) { advKeep = q; closeOv(); askCode(); return; } alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); }
     }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ go.disabled = false; go.textContent = 'שליחת השאלה'; });
   };
   // the detailed explanation continues the last answer; the advisor remembers the conversation for 3 hours
@@ -862,11 +876,11 @@ X.advisor = function(){
       b.disabled = go.disabled = true; b.textContent = '⏳ מכין הסבר מפורט… (כ-10 שניות)';
       advPost({ q: 'פירוט' }).then(function(j){
         if (j.ok) { var d = document.createElement('div'); d.innerHTML = advCard({ q: 'פירוט', answer: j.answer, files: j.files }); wireFiles(d); $('aNow').insertBefore(d, $('advAi')); b.remove(); d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-        else { alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); if (j.relogin) closeOv(); }
+        else if (j.relogin) { closeOv(); askCode(); } else alert(j.msg || 'לא התקבלה תשובה, נסו שוב.');
       }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = go.disabled = false; b.textContent = '📖 הסבר מפורט'; });
     };
   }
-  advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
+  advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; if (j && j.relogin) { advKeep = $('aQ').value.trim(); closeOv(); askCode(); return; } var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
 };
 function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
 function wireFiles(root){ fileButtons(root); }
@@ -1166,7 +1180,7 @@ X.orderCustomer = function(){
     b.disabled = true; b.textContent = '⏳ מפיק…';
     ordApi('order_create', { customer: OD.customer, company_id: OD.cid, no_company_id: OD.nocid, contact: OD.contact, phone: OD.phone, address: OD.address, note: OD.note, raw_text: learnText(),
       lines: OD.lines.map(function(l){ return { sku: l.sku, qty: l.qty, price: l.price, unit: l.unit === 'קרטון' ? 'קרטון' : (l.unit || 'יח׳') }; }) })
-      .then(function(j){ if (!j.ok) { alert(j.msg || 'לא הופק'); if (j.relogin) closeOv(); return; } OD.made = j.order; odSave(); X.orderDone(); })
+      .then(function(j){ if (!j.ok) { alert(j.msg || 'לא הופק'); if (j.relogin) { closeOv(); askCode(); } return; } OD.made = j.order; odSave(); X.orderDone(); })
       .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); })
       .then(function(){ b.disabled = false; b.textContent = '🧾 הפקת טופס ההזמנה'; });
   };
@@ -1325,7 +1339,7 @@ X.absence = function(){
         if (j && j.ok) { var test = /בדיקה/.test(j.msg || '');
           c.innerHTML = '<div class="okmsg">✅ הדיווח נשלח להנהלה' + (test ? ' (מצב בדיקה – נשלח רק ליניב)' : '') + '</div>' + card('מה נשלח:', n) + (j.notified ? '<p class="hint">📧 נשלחה הודעה גם לעובד שעל שמו הדיווח.</p>' : '<p class="hint" style="color:#ffcf6b">השם לא נמצא ברשימת העובדים – הדיווח נשלח להנהלה, אבל לא נשלחה הודעה לעובד.</p>') + '<button class="send2" type="button" id="okClose">סגירה</button>';
           $('okClose').onclick = closeOv; refreshMe(true); }
-        else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) closeOv(); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; } })
+        else { alert((j && j.msg) || 'לא נשלח, נסו שוב.'); if (j && j.relogin) { closeOv(); askCode(); return; } b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; } })
       .catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); b.disabled = false; b.textContent = '✔ מאשר – שלח להנהלה'; }); };
   };
 };
@@ -1479,7 +1493,7 @@ sugg.addEventListener('mousedown', function(e){ e.preventDefault(); });   // tap
 function appStart(){
   refreshMe();
   // no periodic polling (saves n8n executions) – refresh on open and on return to the app; urgent alerts arrive by Web Push
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') refreshMe(); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState !== 'visible') return; if (authed && !tokLive() && !catSaved() && ov.style.display !== 'block') askCode(); refreshMe(); });
   var q = ''; try { q = new URLSearchParams(location.search); } catch(e){}
   if (q && q.get('install') === '1' && !isStandalone()) setTimeout(function(){ X.install(true); }, 300);
   if (location.hash === '#msgs' && curGroup()) setTimeout(X.msgs, 300);
@@ -1490,6 +1504,7 @@ var start = catSaved();
 if (start === 'warehouse' || start === 'manage') openPanel(start);
 else if (start === 'collect') openCollect();
 else if (authed) openHome();
+else if (wasIn && !catSaved()) askCode();   // an agent whose 5 days ended
 else openCats();
 appStart();
 })();
