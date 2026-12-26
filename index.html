@@ -851,6 +851,7 @@ X.broadcast = function(){
 // ---------- management: hidden product advisor ----------
 var ADV = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-advisor';
 function advPost(b){ b.auth = authObj(); b.agent_name = agentName() || get('dv_name') || ''; return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
+// the button is shown after every answer that recommends a product, also when the advisor forgot the closing line (26.12.2026)
 // the advisor ends a short answer with an offer of a detailed explanation – here it becomes a button (26.12.2026)
 // shown once, at the very end of the current answer (Yaniv 26.12.2026)
 var ADV_AI = '<p class="note" id="advAi" style="margin:10px 4px 0;font-size:13px">🤖 התשובה מבוססת על AI ועשויה לטעות. יש לבדוק לפני שמחליטים.</p>';
@@ -864,7 +865,7 @@ X.advisor = function(){
   go.onclick = function(){ var q = $('aQ').value.trim(); if (q.length < 2) return alert('כתבו שאלה'); if (go.disabled) return;
     go.disabled = true; go.textContent = '⏳ היועץ חושב… (כ-10 שניות)'; $('aNow').innerHTML = '';
     advPost({ q: q }).then(function(j){
-      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: /רוצים הסבר מפורט\?/.test(j.answer || '') }) + ADV_AI; wireFiles($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: !!(j.files && j.files.length) || /רוצים הסבר מפורט\?/.test(j.answer || '') }) + ADV_AI; wireFiles($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       else { if (j.relogin) { advKeep = q; closeOv(); askCode(); return; } alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); }
     }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ go.disabled = false; go.textContent = 'שליחת השאלה'; });
   };
