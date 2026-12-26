@@ -856,7 +856,18 @@ function advPost(b){ b.auth = authObj(); b.agent_name = agentName() || get('dv_n
 // shown once, at the very end of the current answer (Yaniv 26.12.2026)
 var ADV_AI = '<p class="note" id="advAi" style="margin:10px 4px 0;font-size:13px">🤖 התשובה מבוססת על AI ועשויה לטעות. יש לבדוק לפני שמחליטים.</p>';
 var ADV_OFFER = /\s*רוצים הסבר מפורט\?[^\n]*/g;
-function advCard(a){ return '<div class="card"><h4>' + (a.q === 'פירוט' ? '📖 הסבר מפורט' : '❓ ' + esc(a.q)) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(String(a.answer || '').replace(ADV_OFFER, '').trim()) + '</p>' + (a.more ? '<button class="send2 advMore" type="button">📖 הסבר מפורט</button>' : '') + filesHtml(a.files) + '</div>'; }
+// share an answer in WhatsApp – always with the AI note (Yaniv 26.12.2026)
+var ADV_WA = [];
+function advWaText(a){
+  var t = String(a.answer || '').replace(ADV_OFFER, '').replace(/\*\*([^*\n]+)\*\*/g, '*$1*').trim();
+  return (a.q && a.q !== 'פירוט' ? '❓ ' + a.q + '\n\n' : '') + t + '\n\n🤖 התשובה נכתבה בעזרת AI מתוך המפרטים של דבטק ועשויה לטעות. יש לבדוק לפני שמחליטים.';
+}
+function advWire(root){ var bs = root.querySelectorAll('.advWa'); for (var i = 0; i < bs.length; i++) bs[i].onclick = function(){
+  var t = advWaText(ADV_WA[+this.getAttribute('data-i')]), u = 'https://wa.me/?text=' + encodeURIComponent(t);
+  // a long explanation does not fit in a link → the phone's share sheet
+  if (u.length > 6000 && navigator.share) navigator.share({ text: t }).catch(function(){}); else window.open(u, '_blank');
+}; }
+function advCard(a){ var wi = ADV_WA.push(a) - 1; return '<div class="card"><h4>' + (a.q === 'פירוט' ? '📖 הסבר מפורט' : '❓ ' + esc(a.q)) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(String(a.answer || '').replace(ADV_OFFER, '').trim()) + '</p>' + (a.more ? '<button class="send2 advMore" type="button">📖 הסבר מפורט</button>' : '') + '<button class="advWa" type="button" data-i="' + wi + '" style="display:block;width:100%;margin-top:10px;padding:11px;border:1px solid #25d366;border-radius:12px;background:#0f2a12;color:#fff;font-size:16px;font-weight:700;font-family:inherit">💬 שיתוף בוואטסאפ</button>' + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
   var r = openOv('🧪 יועץ מוצר', '<p class="hint">התשובה נכתבת מתוך המפרטים של דבטק, תוך כ-15 שניות.</p>' +
     field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
@@ -865,7 +876,7 @@ X.advisor = function(){
   go.onclick = function(){ var q = $('aQ').value.trim(); if (q.length < 2) return alert('כתבו שאלה'); if (go.disabled) return;
     go.disabled = true; go.textContent = '⏳ היועץ חושב… (כ-10 שניות)'; $('aNow').innerHTML = '';
     advPost({ q: q }).then(function(j){
-      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: !!(j.files && j.files.length) || /רוצים הסבר מפורט\?/.test(j.answer || '') }) + ADV_AI; wireFiles($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: !!(j.files && j.files.length) || /רוצים הסבר מפורט\?/.test(j.answer || '') }) + ADV_AI; wireFiles($('aNow')); advWire($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       else { if (j.relogin) { advKeep = q; closeOv(); askCode(); return; } alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); }
     }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ go.disabled = false; go.textContent = 'שליחת השאלה'; });
   };
@@ -876,12 +887,12 @@ X.advisor = function(){
       if (Date.now() - at > 10200000) return alert('עבר זמן מאז התשובה. שלחו את השאלה שוב.');
       b.disabled = go.disabled = true; b.textContent = '⏳ מכין הסבר מפורט… (כ-10 שניות)';
       advPost({ q: 'פירוט' }).then(function(j){
-        if (j.ok) { var d = document.createElement('div'); d.innerHTML = advCard({ q: 'פירוט', answer: j.answer, files: j.files }); wireFiles(d); $('aNow').insertBefore(d, $('advAi')); b.remove(); d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        if (j.ok) { var d = document.createElement('div'); d.innerHTML = advCard({ q: 'פירוט', answer: j.answer, files: j.files }); wireFiles(d); advWire(d); $('aNow').insertBefore(d, $('advAi')); b.remove(); d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
         else if (j.relogin) { closeOv(); askCode(); } else alert(j.msg || 'לא התקבלה תשובה, נסו שוב.');
       }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = go.disabled = false; b.textContent = '📖 הסבר מפורט'; });
     };
   }
-  advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; if (j && j.relogin) { advKeep = $('aQ').value.trim(); closeOv(); askCode(); return; } var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
+  advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; if (j && j.relogin) { advKeep = $('aQ').value.trim(); closeOv(); askCode(); return; } var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); advWire(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
 };
 function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
 function wireFiles(root){ fileButtons(root); }
