@@ -834,19 +834,33 @@ X.broadcast = function(){
 // ---------- management: hidden product advisor ----------
 var ADV = 'https://yanivsofir.app.n8n.cloud/webhook/devtec-app-advisor';
 function advPost(b){ b.auth = authObj(); b.agent_name = agentName() || get('dv_name') || ''; return fetch(ADV, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function(r){ return r.json(); }).then(function(j){ if (Array.isArray(j)) j = j[0] || {}; return j || {}; }); }
-function advCard(a){ return '<div class="card"><h4>❓ ' + esc(a.q) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(a.answer || '') + '</p>' + filesHtml(a.files) + '</div>'; }
+// the advisor ends a short answer with an offer of a detailed explanation – here it becomes a button (26.12.2026)
+var ADV_OFFER = /\s*רוצים הסבר מפורט\?[^\n]*/g;
+function advCard(a){ return '<div class="card"><h4>' + (a.q === 'פירוט' ? '📖 הסבר מפורט' : '❓ ' + esc(a.q)) + '</h4>' + (a.when ? '<span class="meta">' + esc(a.when) + '</span>' : '') + '<p>' + md(String(a.answer || '').replace(ADV_OFFER, '').trim()) + '</p>' + (a.more ? '<button class="send2 advMore" type="button">📖 הסבר מפורט</button>' : '') + filesHtml(a.files) + '</div>'; }
 X.advisor = function(){
   var r = openOv('🧪 יועץ מוצר', '<p class="hint">פיילוט. התשובה נכתבת מתוך כרטיסי הידע של מפרטי דבטק, תוך כ-10 שניות. לפני התחייבות ללקוח – לבדוק.</p>' +
     field('השאלה', 'aQ', { area: true, ph: 'למשל: עם איזה סיליקון לאטום קיר מסך?' }) + '<button class="send2" type="button" id="aGo">שליחת השאלה</button><div id="aNow"></div><h3 style="margin-top:22px">שאלות קודמות</h3><div id="aL"><p class="note">טוען…</p></div>');
   addMics(r);
   var go = $('aGo');
-  go.onclick = function(){ var q = $('aQ').value.trim(); if (q.length < 3) return alert('כתבו שאלה'); if (go.disabled) return;
+  go.onclick = function(){ var q = $('aQ').value.trim(); if (q.length < 2) return alert('כתבו שאלה'); if (go.disabled) return;
     go.disabled = true; go.textContent = '⏳ היועץ חושב… (כ-10 שניות)'; $('aNow').innerHTML = '';
     advPost({ q: q }).then(function(j){
-      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files }); wireFiles($('aNow')); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (j.ok) { $('aNow').innerHTML = advCard({ q: q, answer: j.answer, files: j.files, more: /רוצים הסבר מפורט\?/.test(j.answer || '') }); wireFiles($('aNow')); wireMore(); $('aQ').value = ''; $('aNow').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       else { alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); if (j.relogin) closeOv(); }
     }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ go.disabled = false; go.textContent = 'שליחת השאלה'; });
   };
+  // the detailed explanation continues the last answer; the advisor remembers the conversation for 3 hours
+  function wireMore(){
+    var b = $('aNow').querySelector('.advMore'), at = Date.now(); if (!b) return;
+    b.onclick = function(){ if (b.disabled || go.disabled) return;
+      if (Date.now() - at > 10200000) return alert('עבר זמן מאז התשובה. שלחו את השאלה שוב.');
+      b.disabled = go.disabled = true; b.textContent = '⏳ מכין הסבר מפורט… (כ-10 שניות)';
+      advPost({ q: 'פירוט' }).then(function(j){
+        if (j.ok) { var d = document.createElement('div'); d.innerHTML = advCard({ q: 'פירוט', answer: j.answer, files: j.files }); wireFiles(d); $('aNow').appendChild(d); b.remove(); d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        else { alert(j.msg || 'לא התקבלה תשובה, נסו שוב.'); if (j.relogin) closeOv(); }
+      }).catch(function(){ alert('⚠️ אין חיבור כרגע. נסו שוב.'); }).then(function(){ b.disabled = go.disabled = false; b.textContent = '📖 הסבר מפורט'; });
+    };
+  }
   advPost({ action: 'list' }).then(function(j){ var l = $('aL'); if (!l) return; var it = (j && j.items) || []; l.innerHTML = it.length ? it.map(advCard).join('') : '<p class="note">עוד אין שאלות</p>'; wireFiles(l); }).catch(function(){ var l = $('aL'); if (l) l.innerHTML = ''; });
 };
 function filesHtml(fs){ if (!fs || !fs.length) return ''; return '<div class="act">' + fs.map(function(f){ return '<a href="' + FILE + encodeURIComponent(f.id) + '" target="_blank" rel="noopener">📄 ' + esc(f.name) + '</a>'; }).join('') + '</div>'; }
